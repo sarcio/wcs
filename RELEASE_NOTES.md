@@ -4,6 +4,28 @@
 
 wcs는 WAS Configuration Scanner입니다. Apache httpd 전용이던 acval에서 확장되어 나왔고, httpd와 Tomcat, JEUS, WebtoB, WebLogic, WebSphere, iPlanet 설정을 분석합니다.
 
+## v0.7.2 (2026-12-01)
+
+제품별로 설정 파일의 형식이 조금 달라도 값을 빠뜨리지 않도록 고쳤습니다. 제품 지원 범위는 v0.7.0과 같습니다.
+
+### Fixed
+- WebLogic 8, iPlanet 6: 한 줄로 된 XML이나 작은따옴표를 쓴 속성에서 서버와 리스너가 빠지거나 오류로 끝나던 문제. 실제 XML 파서로 읽습니다.
+- WebLogic 9: `w:server`처럼 이름 공간 접두어를 쓴 `config.xml`에서 서버가 빠지던 문제
+- JEUS 6: 노드 디렉터리 경로로 `WEBMain.xml`을 찾지 못하던 문제, JVM 옵션이 하나뿐이면 오류로 끝나던 문제, DB 비밀번호를 그대로 출력하던 문제(이제 `(set, hidden)`). `WEBMain.xml`이 없으면 경고하고 넘어갑니다.
+- JEUS 7, 8: `listen-port`, `listen-address`, `network-address`, `server-listener-ref`로 적힌 리스너의 포트와 주소가 빠지던 문제
+- WebSphere 6: 마지막 데이터소스가 빠지던 문제, 서버 디렉터리(`nodes/NODE/servers/SERVER`)를 주면 오류로 끝나던 문제
+- WebSphere 8.5: `resources.xml`의 루트가 `JDBCProvider`이면 데이터소스가 빠지던 문제, 데이터소스 URL의 `${변수}`를 치환하지 않던 문제
+- Tomcat: `SSLEnabled`가 `true`가 아니어도 `secure="true"`이면 TLS가 켜졌다고 표시하던 문제
+- WebLogic 12, 14: `<ssl>`에 `<enabled>`가 없으면 SSL이 켜졌다고 표시하던 문제
+- Apache: include된 파일의 `Define`이 그 뒤의 줄에 적용되지 않던 문제, 탭으로 구분한 `Define`을 읽지 못하던 문제
+- 없는 `-f`, `-sd` 경로나 끊긴 입력에도 성공(종료 코드 0)으로 끝나던 문제. 이제 각각 종료 코드 `1`, `2`입니다.
+
+### Tested
+- 로컬 JVM에서 `tests/audit_parsers.py` 64건(제품별 형식 차이, 오류 처리, 비밀값 미출력)과 `tests/verify.py` 12개 통과
+- 실제 Java 5(Sun JRE 1.5.0_14)에서 `tests/java5/verify.sh` 통과, 이번에 고친 WebLogic 8, iPlanet 6, JEUS 6, WebSphere 6, WebLogic 9, JEUS 8, Apache 입력도 Java 5에서 확인
+- 원래 읽히던 입력의 출력은 v0.7.1과 비교했습니다. WebLogic 8, iPlanet 6, WebLogic 9는 같고, WebSphere 6은 빠졌던 데이터소스가 추가된 것만 다릅니다.
+- 샘플은 직접 만든 것이고 실제 서버의 설정 파일로는 확인하지 못했습니다.
+
 ## v0.7.1 (2026-12-01)
 
 명령행 오류 처리와 Apache 설정 분석을 고쳤습니다. 제품 지원 범위는 v0.7.0과 같습니다.

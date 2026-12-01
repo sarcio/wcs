@@ -1,6 +1,6 @@
 # wcs
 
-WAS Configuration Scanner (v0.7.1)
+WAS Configuration Scanner (v0.7.2)
 
 WAS와 웹서버의 설정 파일을 읽어 호스트, JVM 옵션, 포트, 스레드, 데이터소스, 애플리케이션 같은 구성을 표 하나로 정리해 보여주는 도구입니다. 서버에 들어가 설정 파일을 하나씩 열어보지 않고 구성을 빠르게 파악하거나 점검할 때 씁니다. Apache httpd 설정만 보던 acval에서 확장되어 나왔습니다.
 
@@ -29,7 +29,7 @@ WAS와 웹서버의 설정 파일을 읽어 호스트, JVM 옵션, 포트, 스�
 ### 확인 범위 (꼭 읽어주세요)
 - 아래 제품은 **샘플 설정 파일로 실제 Java 5에서 실행해 확인**했습니다: httpd 2.4, tomcat 9와 10.1, jus7(8), webtob5, wls9, wls12(14), wsp85.
 - **새로 추가한 제품(Apache 2.4, Tomcat 9와 10, JEUS 7과 8, WebtoB 5, WebLogic 12와 14, WebSphere 8.5)은 실제 서버의 설정 파일로는 아직 확인하지 못했습니다.** 제품 공식 문서와 웹 자료를 근거로 만들었고, 샘플도 그 자료를 보고 직접 만든 것입니다. 특히 JEUS 7과 8, WebtoB 5, WebSphere 8.5는 공식 문서 본문을 읽지 못한 채 만들어서, 실제 파일과 요소 이름이 다르면 값이 `(X) N/A`로 나오거나 빠질 수 있습니다. 새 파서는 요소를 이름으로 찾고 모든 요소를 선택 사항으로 다뤄서 중단되지는 않습니다.
-- jus6, wls8, wsp6, ipl6, ipl7, java_process는 원본 코드 그대로이고 아직 확인하지 않았습니다.
+- jus6, wls8, wsp6, ipl6, ipl7은 직접 만든 샘플로 확인했습니다(한 줄 XML, 작은따옴표, XML 접두어 같은 형식 차이 포함). 실제 서버의 설정 파일로는 확인하지 못했습니다. java_process는 확인하지 않았습니다.
 
 ## 실행
 
@@ -79,12 +79,12 @@ java -jar wcs.jar -t wls9 -sd /u01/domains/mydomain -p 12345
 | `-twk`, `--tablewidthkey` / `-twv`, `--tablewidthvalue` | 표의 키 칸, 값 칸 너비 (기본 40, 70) |
 | `-d`, `--debug` | 디버그 로그 |
 
-`-ws`, `-wp`(웹 서버로 결과 보기)는 비활성화되어 있어 지정하면 오류로 종료합니다. 알 수 없는 옵션이나 제품, 누락된 옵션 값, 잘못된 PID와 표 너비는 종료 코드 `2`로 알려줍니다. PID와 표 너비에는 양의 정수를 지정하세요. `-`로 시작하는 상대 파일 경로는 `./`를 붙여 주세요.
+`-ws`, `-wp`(웹 서버로 결과 보기)는 비활성화되어 있어 지정하면 오류로 종료합니다. 알 수 없는 옵션이나 제품, 누락된 옵션 값, 잘못된 PID와 표 너비는 종료 코드 `2`로 알려줍니다. `-f`나 `-sd`로 준 경로가 없으면 종료 코드 `1`, 경로를 묻는 입력이 끊기면(파이프, 스크립트) 종료 코드 `2`로 끝납니다. PID와 표 너비에는 양의 정수를 지정하세요. `-`로 시작하는 상대 파일 경로는 `./`를 붙여 주세요.
 
 ## 제품별 메모
-- **Apache 2.4**: `Include`, `IncludeOptional`은 와일드카드와 디렉터리를 펼치고, 상대 경로는 `ServerRoot`를 기준으로 찾습니다. 스캔하는 서버에 `ServerRoot`가 없으면 `httpd.conf`가 있는 폴더와 그 상위 폴더에서도 찾습니다. 파일에 있는 `Define`은 `${NAME}`으로 치환하고, 파일에 없는 변수(환경 변수 등)는 그대로 둡니다. 서로를 include하는 경우는 한 번만 읽습니다. `<If>`, `<IfDefine>` 같은 조건 구역은 평가하지 않고 안의 지시자를 그대로 보여줍니다.
-- **Tomcat**: `server.xml`의 Connector(스레드, acceptCount, TLS, AJP), Executor, Resource(데이터소스), Host, Valve, Context를 보여주고, 기본값을 쓰는 항목은 `(default)`로 표시합니다. `-sd`를 주면 `bin/setenv.sh`의 `JAVA_OPTS`와 `lib/catalina.jar`의 버전도 읽습니다.
-- **WebLogic 12, 14**: `config.xml`에는 기본값이 적혀 있지 않아 값이 없으면 `(default)`로 표시합니다. 동적 클러스터의 서버는 `config.xml`에 개별로 나오지 않아 클러스터 줄에 최대 개수, 템플릿, 접두어로 보여줍니다. JVM 옵션은 `server-start`의 인자와 `bin/setDomainEnv.sh`의 해당 줄을 텍스트로 보여주며 실행 시점의 최종 값은 아닙니다.
+- **Apache 2.4**: `Include`, `IncludeOptional`은 와일드카드와 디렉터리를 펼치고, 상대 경로는 `ServerRoot`를 기준으로 찾습니다. 스캔하는 서버에 `ServerRoot`가 없으면 `httpd.conf`가 있는 폴더와 그 상위 폴더에서도 찾습니다. 파일에 있는 `Define`은 `${NAME}`으로 치환하고, 파일에 없는 변수(환경 변수 등)는 그대로 둡니다. `Include`는 Apache처럼 그 자리에서 읽으므로, include된 파일의 `Define`은 그 아래 줄부터 적용됩니다. 서로를 include하는 경우는 한 번만 읽습니다. `<If>`, `<IfDefine>` 같은 조건 구역은 평가하지 않고 안의 지시자를 그대로 보여줍니다.
+- **Tomcat**: `server.xml`의 Connector(스레드, acceptCount, TLS, AJP), Executor, Resource(데이터소스), Host, Valve, Context를 보여주고, 기본값을 쓰는 항목은 `(default)`로 표시합니다. `-sd`를 주면 `bin/setenv.sh`의 `JAVA_OPTS`와 `lib/catalina.jar`의 버전도 읽습니다. TLS는 `SSLEnabled="true"`일 때만 `on`으로 표시하고, `secure`나 `scheme="https"`만 있는 커넥터는 TLS 프록시 뒤에 있는 것으로 따로 표시합니다.
+- **WebLogic 12, 14**: `config.xml`에는 기본값이 적혀 있지 않아 값이 없으면 `(default)`로 표시합니다. 동적 클러스터의 서버는 `config.xml`에 개별로 나오지 않아 클러스터 줄에 최대 개수, 템플릿, 접두어로 보여줍니다. SSL은 `<ssl>`에 `<enabled>true</enabled>`가 있을 때만 켜진 것으로 표시합니다. JVM 옵션은 `server-start`의 인자와 `bin/setDomainEnv.sh`의 해당 줄을 텍스트로 보여주며 실행 시점의 최종 값은 아닙니다.
 - **WebSphere 8.5**: `variables.xml`의 `${변수}`를 서버, 노드, 셀 순서로 치환합니다. 데이터소스 사용자는 `security.xml`의 별칭에서 찾습니다.
 - **WebtoB 5**: `*NODE`, `*SVRGROUP`, `*SERVER`, `*URI`, `*ALIAS`, `*LOGGING` 등을 읽고 알 수 없는 구역은 그대로 보여줍니다. 속성 이름의 대소문자는 구분하지 않습니다.
 - **비밀값**: 비밀번호, 시크릿, 암호화된 값은 출력하지 않고 설정 여부만 `(set, hidden)`으로 표시합니다.
