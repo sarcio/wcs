@@ -4,6 +4,45 @@
 
 wcs는 WAS Configuration Scanner입니다. Apache httpd 전용이던 acval에서 확장되어 나왔고, httpd와 Tomcat, JEUS, WebtoB, WebLogic, WebSphere, iPlanet 설정을 분석합니다.
 
+## v0.7.3 (2026-12-01)
+
+설정이 조용히 빠지거나 `(X) N/A`로 나오던 경우와, 비밀값이 그대로 출력되던 경우를 고쳤습니다. 일부 표의 열과 표기가 바뀌었으니 출력을 다른 도구로 읽고 있다면 Changed를 확인하세요. 제품 지원 범위는 v0.7.0과 같습니다.
+
+### Changed
+- Apache: 섹션 이름을 파일에 적힌 그대로 표시하고(`DirectoryMatch`, `Files`, `IfDefine` 등 포함), 섹션 인자 앞의 공백 하나를 없앴습니다. 3단계보다 깊은 섹션은 두 번째 부모 열에 `mod_ssl.c > Directory "/var/www"`처럼 이어 붙입니다.
+- Apache: 분석하지 못한 줄이나 열지 못한 파일이 있으면 나머지를 계속 읽은 뒤 종료 코드 `1`로 끝납니다.
+- Apache: 설정 파일이 `ServerRoot` 밖에 있으면(다른 서버에서 복사한 파일) 상대 경로 `Include`를 설정 파일 폴더에서 먼저 찾습니다.
+- Tomcat: Resource 표에 `defined in` 열을 추가했습니다. AJP 커넥터의 타임아웃 기본값을 `-1 (no timeout)`으로 표시합니다.
+- WebtoB: Server Group 표의 `node` 열을 `nodename`으로, Node 표의 `worker threads` 열을 `hth processes`로 바꿨습니다. Virtual Host 표의 열은 `nodename`, `hostname`, `hostalias`, `docroot`, `port`, `sslflag`, `sslname`, `logging`입니다.
+- WebLogic 12, 14: `-sd`와 `-f`를 같이 주면 `-f`로 지정한 파일을 읽습니다.
+- 비밀값: 표의 값이나 JVM 옵션, URL 안에 적힌 `...password=값`, `secret=값`, `pass=값`, `://사용자:비밀번호@`를 `(hidden)`으로 가립니다. 이름에 password, secret, pwd가 들어가면 비밀값이 아니어도 가려질 수 있습니다.
+
+### Added
+- Tomcat: `conf/context.xml`과 `conf/ENGINE/HOST/*.xml`에 정의한 Resource(데이터소스)
+- WebLogic 12, 14: Network channel 표(`network-access-point`), Library 표(`library`)
+- WebSphere 8.5: 클러스터 범위의 `resources.xml`, `variables.xml`
+- 설정 파일의 문자셋 판별: UTF-8로 읽을 수 있으면 UTF-8, 아니면 실행 환경의 기본 문자셋이나 MS949로 읽습니다.
+
+### Fixed
+- Apache: 탭으로 구분한 지시자와 인자가 없는 지시자가 `null`로 표시되던 문제, 탭으로 구분한 `LoadModule`에서 오류가 나고 그 파일의 나머지 줄을 읽지 않던 문제
+- Apache: 3단계보다 깊이 중첩된 섹션의 지시자가 출력에서 빠지던 문제, 소문자로 쓴 섹션이나 인자 없는 섹션의 이름이 비거나 잘리던 문제
+- Apache: 이어 쓴 다음 줄의 앞 공백을 없애 값이 붙던 문제, 먼저 정의한 변수를 쓰는 `Define` 값이 치환되지 않던 문제
+- Apache: `AuthLDAPBindPassword`처럼 비밀값을 담는 지시자의 값을 그대로 출력하던 문제(이제 `(set, hidden)`)
+- Tomcat: `setenv.sh`의 비밀값을 그대로 출력하던 문제, AJP 커넥터의 예전 속성 `requiredSecret`을 인식하지 못하던 문제
+- WebLogic 12, 14: 12.2.1 이후의 `dynamic-cluster-size`, `max-dynamic-cluster-size`를 읽지 못해 동적 클러스터 크기가 `(X) N/A`로 나오던 문제, `server-start`의 `arguments`에 적힌 비밀값을 그대로 출력하던 문제
+- WebtoB: 서버 그룹의 `NODENAME`을 읽지 못해 노드가 `(X) N/A`로 나오던 문제(`NODE`도 계속 읽습니다)
+- WebSphere 8.5: 호스트 이름을 `serverindex.xml`에서 읽지 않아 `(X) N/A`로 나오던 문제(운영체제는 `node-metadata.properties`에서 읽습니다), `databaseName`만 있는 데이터소스가 `null:null/이름`으로 나오던 문제
+- JEUS 7, 8: 애플리케이션 타깃 안의 `<cluster>`를 클러스터로 세던 문제, `server-name`, `port-number`, `database-name`으로 적은 데이터소스의 접속 정보가 빠지던 문제, JVM 옵션의 비밀값을 그대로 출력하던 문제. 애플리케이션 목록은 `deployed-applications` 형식도 읽습니다.
+- JEUS 6, WebLogic 8과 9, WebSphere 6, iPlanet, `-p` 프로세스 정보: 콘솔로 나가는 모든 줄에 같은 비밀값 가리기를 적용합니다.
+- 구형 XML 파서가 설정 파일에 적힌 외부 DTD와 엔티티를 가져오던 문제
+- 빌드: `tools/check-java5.sh`가 클래스마다 `javap`를 실행해 오래 걸리던 문제
+
+### Tested
+- 로컬 JVM에서 `tests/audit_parsers.py` 77건과 `tests/verify.py` 13개 통과
+- 실제 Java 5(Sun JRE 1.5.0_14)에서 `tests/java5/verify.sh` 통과. 이 검증은 제품 샘플 10개만 실행하므로, 이번에 추가한 입력(Tomcat `context.xml`, WebLogic 채널, WebSphere 클러스터 범위 등)은 로컬 JVM에서만 확인했습니다.
+- 같은 입력 77건의 출력을 v0.7.2와 비교했습니다. 57건은 같고, 나머지 20건은 위에 적은 변경과 수정에 해당합니다.
+- JEUS 7, 8의 `deployed-applications` 구조는 공식 스키마로 확인하지 못했습니다. 실제 서버의 설정 파일로 확인하지 못한 범위는 v0.7.0과 같습니다.
+
 ## v0.7.2 (2026-12-01)
 
 제품별로 설정 파일의 형식이 조금 달라도 값을 빠뜨리지 않도록 고쳤습니다. 제품 지원 범위는 v0.7.0과 같습니다.
