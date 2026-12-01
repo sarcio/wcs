@@ -1,6 +1,6 @@
 # wcs
 
-WAS Configuration Scanner (v0.6.4)
+WAS Configuration Scanner (v0.7.0)
 
 WAS와 웹서버의 설정 파일을 읽어 호스트, JVM 옵션, 포트, 스레드, 데이터소스, 애플리케이션 같은 구성을 표 하나로 정리해 보여주는 도구입니다. 서버에 들어가 설정 파일을 하나씩 열어보지 않고 구성을 빠르게 파악하거나 점검할 때 씁니다. Apache httpd 설정만 보던 acval에서 확장되어 나왔습니다.
 
@@ -12,18 +12,24 @@ WAS와 웹서버의 설정 파일을 읽어 호스트, JVM 옵션, 포트, 스�
 
 | `-t` | 제품 | 입력 | 읽는 파일 |
 |---|---|---|---|
-| `httpd` | Apache HTTP Server | `-f httpd.conf 경로` | `httpd.conf` |
-| `tomcat` | Apache Tomcat | `-f server.xml 경로` | `server.xml` |
+| `httpd` | Apache HTTP Server 2.2, 2.4 | `-f httpd.conf 경로` | `httpd.conf`와 `Include`, `IncludeOptional` 파일 |
+| `tomcat` | Apache Tomcat 7 ~ 10.1 | `-sd CATALINA_BASE` 또는 `-f server.xml 경로` | `conf/server.xml`, `bin/setenv.sh`, `lib/catalina.jar`(버전) |
+| `jus7`, `jus8` (`jeus7`, `jeus8`) | TmaxSoft JEUS 7, 8 | `-sd` 도메인 디렉터리 또는 `-f domain.xml` | `config/domain.xml` |
 | `jus6` (`jeus6`) | TmaxSoft JEUS 6 | `-sd` 도메인 디렉터리 | `JEUSMain.xml`, `WEBMain.xml` |
-| `wls8` (`weblogic8`) | Oracle WebLogic 8 | `-sd` 도메인 디렉터리 | `config.xml` |
+| `webtob5` (`webtob`) | TmaxSoft WebtoB 5 | `-f http.m 경로` 또는 `-sd WEBTOB_HOME` | `config/http.m` |
+| `wls12`, `wls14` (`weblogic12`, `weblogic14`) | Oracle WebLogic 12c, 14c | `-sd` 도메인 디렉터리 또는 `-f config.xml` | `config/config.xml`, `config/jdbc/*-jdbc.xml`, `bin/setDomainEnv.sh` |
 | `wls9` (`weblogic9`) | Oracle WebLogic 9 이상 | `-sd` 도메인 디렉터리 | `config/config.xml`과 JDBC 설정 |
+| `wls8` (`weblogic8`) | Oracle WebLogic 8 | `-sd` 도메인 디렉터리 | `config.xml` |
+| `wsp85` (`websphere85`, `wsp8`) | IBM WebSphere 8.0, 8.5 | `-sd` 프로파일 디렉터리(또는 `config`, 셀 디렉터리) | `cells/*/` 아래 `cell.xml`, `security.xml`, `variables.xml`, `resources.xml`, `nodes/*/serverindex.xml`, `servers/*/server.xml`, `clusters`, `applications` |
 | `wsp6` (`websphere6`) | IBM WebSphere 6 | `-sd` 서버 디렉터리 | `server.xml`, `serverindex.xml`, `resources.xml` |
 | `ipl6` (`iplanet6`) | iPlanet (Sun Web Server) 6 | `-sd` 인스턴스 디렉터리 | `config/server.xml`, `config/magnus.conf`, obj 파일 |
 | `ipl7` (`iplanet7`) | iPlanet (Sun Web Server) 7 | `-sd` 인스턴스 디렉터리 | `config/server.xml`, obj 파일 |
 | `java_process` | 실행 중인 Java 프로세스 | `-p PID` | 프로세스 정보 |
 
-### 테스트한 제품
-**httpd와 WebLogic 9만** 실제 Java 5에서 실행해 확인했습니다. 나머지 제품은 아직 확인하지 않았습니다.
+### 확인 범위 (꼭 읽어주세요)
+- 아래 제품은 **샘플 설정 파일로 실제 Java 5에서 실행해 확인**했습니다: httpd 2.4, tomcat 9와 10.1, jus7(8), webtob5, wls9, wls12(14), wsp85.
+- **새로 추가한 제품(Apache 2.4, Tomcat 9와 10, JEUS 7과 8, WebtoB 5, WebLogic 12와 14, WebSphere 8.5)은 실제 서버의 설정 파일로는 아직 확인하지 못했습니다.** 제품 공식 문서와 웹 자료를 근거로 만들었고, 샘플도 그 자료를 보고 직접 만든 것입니다. 특히 JEUS 7과 8, WebtoB 5, WebSphere 8.5는 공식 문서 본문을 읽지 못한 채 만들어서, 실제 파일과 요소 이름이 다르면 값이 `(X) N/A`로 나오거나 빠질 수 있습니다. 새 파서는 요소를 이름으로 찾고 모든 요소를 선택 사항으로 다뤄서 중단되지는 않습니다.
+- jus6, wls8, wsp6, ipl6, ipl7, java_process는 원본 코드 그대로이고 아직 확인하지 않았습니다.
 
 ## 실행
 
@@ -42,6 +48,17 @@ java -jar wcs.jar -t wls9 -sd /u01/domains/mydomain
 java -jar wcs.jar -t wls9 -sd /u01/domains/mydomain > result.txt
 ```
 
+### 제품별 실행 예
+```
+java -jar wcs.jar -t httpd   -f /etc/httpd/conf/httpd.conf                       # Apache 2.2, 2.4
+java -jar wcs.jar -t tomcat  -sd /opt/tomcat                                      # Tomcat 7 ~ 10.1 (-f server.xml 도 가능)
+java -jar wcs.jar -t jus8    -sd /opt/tmax/jeus8/domains/jeus_domain              # JEUS 7, 8 (jus7도 같음)
+java -jar wcs.jar -t webtob5 -f /opt/tmax/webtob/config/http.m                    # WebtoB 5
+java -jar wcs.jar -t wls14   -sd /u01/domains/mydomain                            # WebLogic 12, 14 (wls12도 같음)
+java -jar wcs.jar -t wsp85   -sd /opt/IBM/WebSphere/AppServer/profiles/AppSrv01   # WebSphere 8.0, 8.5
+```
+위 경로는 예시이고, 서버의 실제 경로를 주세요. `-sd`는 해당 제품의 설치 또는 도메인 디렉터리입니다.
+
 `-f`나 `-sd`를 생략하면 경로를 물어봅니다. 스크립트에서 쓸 때는 항상 지정하세요.
 
 실행 중인 WAS의 JVM 옵션, 메모리, 인코딩, APM 도구 사용 여부까지 같이 보려면 프로세스 ID를 줍니다.
@@ -55,14 +72,22 @@ java -jar wcs.jar -t wls9 -sd /u01/domains/mydomain -p 12345
 |---|---|
 | `-h`, `--help` | 도움말 |
 | `-t`, `--type` | 제품 종류 (위 표, 기본 `httpd`) |
-| `-f`, `--filename` | 설정 파일 경로 (httpd, tomcat) |
-| `-sd`, `--serverdirectory` | 서버, 도메인 디렉터리 (WAS, iPlanet) |
+| `-f`, `--filename` | 설정 파일 경로 (httpd, tomcat, jus7, webtob5, wls12) |
+| `-sd`, `--serverdirectory` | 서버, 도메인, 프로파일 디렉터리 |
 | `-p`, `--pid` | 프로세스 ID. JVM 옵션, 메모리, APM 정보를 추가로 읽습니다 |
 | `-o`, `--output` | 콘솔에 출력 (기본 동작과 같아 생략해도 됩니다) |
 | `-twk`, `--tablewidthkey` / `-twv`, `--tablewidthvalue` | 표의 키 칸, 값 칸 너비 (기본 40, 70) |
 | `-d`, `--debug` | 디버그 로그 |
 
 `-ws`, `-wp`(웹 서버로 결과 보기)는 원본 코드에서 비활성화되어 있어 동작하지 않습니다.
+
+## 제품별 메모
+- **Apache 2.4**: `Include`, `IncludeOptional`은 와일드카드와 디렉터리를 펼치고, 상대 경로는 `ServerRoot`를 기준으로 찾습니다. 스캔하는 서버에 `ServerRoot`가 없으면 `httpd.conf`가 있는 폴더와 그 상위 폴더에서도 찾습니다. 파일에 있는 `Define`은 `${NAME}`으로 치환하고, 파일에 없는 변수(환경 변수 등)는 그대로 둡니다. 서로를 include하는 경우는 한 번만 읽습니다. `<If>`, `<IfDefine>` 같은 조건 구역은 평가하지 않고 안의 지시자를 그대로 보여줍니다.
+- **Tomcat**: `server.xml`의 Connector(스레드, acceptCount, TLS, AJP), Executor, Resource(데이터소스), Host, Valve, Context를 보여주고, 기본값을 쓰는 항목은 `(default)`로 표시합니다. `-sd`를 주면 `bin/setenv.sh`의 `JAVA_OPTS`와 `lib/catalina.jar`의 버전도 읽습니다.
+- **WebLogic 12, 14**: `config.xml`에는 기본값이 적혀 있지 않아 값이 없으면 `(default)`로 표시합니다. 동적 클러스터의 서버는 `config.xml`에 개별로 나오지 않아 클러스터 줄에 최대 개수, 템플릿, 접두어로 보여줍니다. JVM 옵션은 `server-start`의 인자와 `bin/setDomainEnv.sh`의 해당 줄을 텍스트로 보여주며 실행 시점의 최종 값은 아닙니다.
+- **WebSphere 8.5**: `variables.xml`의 `${변수}`를 서버, 노드, 셀 순서로 치환합니다. 데이터소스 사용자는 `security.xml`의 별칭에서 찾습니다.
+- **WebtoB 5**: `*NODE`, `*SVRGROUP`, `*SERVER`, `*URI`, `*ALIAS`, `*LOGGING` 등을 읽고 알 수 없는 구역은 그대로 보여줍니다. 속성 이름의 대소문자는 구분하지 않습니다.
+- **비밀값**: 비밀번호, 시크릿, 암호화된 값은 출력하지 않고 설정 여부만 `(set, hidden)`으로 표시합니다.
 
 ## 결과 예
 WebLogic 9 도메인 하나를 읽은 결과의 일부입니다.

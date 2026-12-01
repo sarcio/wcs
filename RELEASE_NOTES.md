@@ -2,7 +2,31 @@
 
 각 버전의 실행 파일은 같은 이름의 태그와 [wcs 저장소](https://github.com/sarcio/wcs)에 있습니다. 버전 번호는 버그 수정이면 끝자리, 기능이나 동작이 바뀌면 가운데 자리를 올립니다.
 
-wcs는 WAS Configuration Scanner입니다. Apache httpd 전용이던 acval에서 확장되어 나왔고, httpd에 더해 Tomcat, JEUS 6, WebLogic 8/9, WebSphere 6, iPlanet 6/7 설정을 분석합니다.
+wcs는 WAS Configuration Scanner입니다. Apache httpd 전용이던 acval에서 확장되어 나왔고, httpd와 Tomcat, JEUS, WebtoB, WebLogic, WebSphere, iPlanet 설정을 분석합니다.
+
+## v0.7.0 (2026-12-01)
+
+지원 제품을 넓혔습니다. 새로 추가한 제품은 공식 문서와 웹 자료를 근거로 만들었고, 실제 서버의 설정 파일로는 아직 확인하지 못했습니다(아래 Tested 참고).
+
+### Added
+- Apache HTTP Server 2.4: `IncludeOptional`, `Include`의 와일드카드와 디렉터리, `Define`과 `${NAME}` 치환, 서로를 include하는 경우 한 번만 읽기, 상대 경로를 `ServerRoot`와 설정 파일 폴더 기준으로 찾기
+- Tomcat 9, 10.1 (`-t tomcat`, 7 이상): `server.xml`을 XML로 읽어 Connector(스레드, acceptCount, TLS, HTTP/2, AJP), Executor, 데이터소스 Resource, Host, Valve, Context를 표로 보여주고 기본값은 `(default)`로 표시. `-sd`로 `setenv.sh`의 JVM 옵션과 `catalina.jar`의 버전 읽기. AJP에 시크릿이 없거나 모든 주소에서 열려 있는 경우 등을 Check 표에 표시
+- WebLogic 12c, 14c (`-t wls12`, `wls14`): `config.xml`, `config/jdbc/*-jdbc.xml`의 데이터소스, 동적 클러스터와 서버 템플릿, self-tuning 스레드 풀, JMS, `setDomainEnv.sh`의 JVM 옵션. `config.xml`에 없는 기본값은 `(default)`로 표시
+- JEUS 7, 8 (`-t jus7`, `jus8`): `domain.xml`의 서버, 리스너와 스레드 풀, 클러스터, 데이터소스, 애플리케이션
+- WebtoB 5 (`-t webtob5`): `http.m`의 NODE, SVRGROUP, SERVER, URI, VHOST, ALIAS, LOGGING, EXT
+- WebSphere 8.0, 8.5 (`-t wsp85`): 셀, 노드, 서버, 포트, 스레드 풀, JVM, 로그, 클러스터, 데이터소스, 애플리케이션. `variables.xml` 변수 치환
+- 새 제품 공통: 비밀번호와 암호화된 값은 출력하지 않고 설정 여부만 표시
+
+### Changed
+- 도움말(`-h`)의 제품 목록과 `-sd`의 긴 이름(`--serverdirectory`)을 실제와 맞췄습니다. 동작하지 않는 `-ws`, `-wp`는 표시했습니다.
+- `httpd`: 파일이 없는 `Include`는 경고하고 넘어갑니다.
+
+### Fixed
+- `httpd`: `IncludeOptional`을 `Include`로 잘못 읽어 종료되던 문제, include된 파일이 다시 include하면 오류로 종료되던 문제, 없는 파일에서 오류로 종료되던 문제
+
+### Tested
+- 실제 Java 5(Sun JRE 1.5.0_14)에서 `tests/java5/verify.sh` 통과: httpd 2.4, Tomcat 9와 10.1, WebLogic 9, 12, 14, JEUS 7과 8, WebtoB 5, WebSphere 8.5의 샘플 설정과 비밀값이 출력되지 않는지 확인
+- 샘플은 공식 문서와 웹 자료를 보고 직접 만든 것이라 **실제 서버의 설정 파일로는 확인하지 못했습니다.** 특히 JEUS 7과 8, WebtoB 5, WebSphere 8.5는 공식 문서 본문을 읽지 못했습니다. 실제 파일과 요소 이름이 다르면 값이 `(X) N/A`로 나오거나 빠질 수 있습니다.
 
 ## v0.6.4 (2026-12-01)
 
