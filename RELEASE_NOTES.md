@@ -4,6 +4,18 @@
 
 wcs는 WAS Configuration Scanner입니다. Apache httpd 전용이던 acval에서 확장되어 나왔고, httpd와 Tomcat, JEUS, WebtoB, WebLogic, WebSphere, iPlanet 설정을 분석합니다.
 
+## v0.7.4 (2026-12-02)
+
+Apache 설정을 다른 서버에서 복사해 와서 분석할 때, 절대 경로로 적은 `Include`를 찾지 못하던 문제를 고쳤습니다.
+
+### Fixed
+- Apache: 설정 파일이 `ServerRoot` 밖에 있을 때(다른 서버에서 복사한 파일) `Include /etc/httpd/conf.d/*.conf`처럼 원래 `ServerRoot` 아래를 가리키는 절대 경로를 찾지 못하고 건너뛰던 문제. 이제 그 경로에 파일이 없으면 `ServerRoot` 부분을 복사본 폴더로 바꿔 찾습니다. 서버에서 바로 실행할 때와 `ServerRoot` 밖의 절대 경로는 이전과 같습니다.
+
+### Tested
+- 로컬 JVM에서 `tests/audit_parsers.py` 77건과 `tests/verify.py` 14개 통과(복사한 설정의 절대 경로 `Include` 검증 추가)
+- 실제 Java 5(Sun JRE 1.5.0_14)에서 `tests/java5/verify.sh` 통과
+- RHEL 계열(`conf.modules.d`, `conf.d`)과 Debian 계열(`mods-enabled`, `sites-enabled`, `conf-enabled`) 구조의 샘플로 `Include`, `IncludeOptional`을 따라가는지 확인했습니다. Debian의 `/etc/apache2/envvars`에 정의된 `${APACHE_LOG_DIR}` 같은 변수는 치환하지 않고 그대로 표시합니다.
+
 ## v0.7.3 (2026-12-01)
 
 설정이 조용히 빠지거나 `(X) N/A`로 나오던 경우와, 비밀값이 그대로 출력되던 경우를 고쳤습니다. 일부 표의 열과 표기가 바뀌었으니 출력을 다른 도구로 읽고 있다면 Changed를 확인하세요. 제품 지원 범위는 v0.7.0과 같습니다.
