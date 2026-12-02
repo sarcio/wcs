@@ -4,6 +4,21 @@
 
 wcs는 WAS Configuration Scanner입니다. Apache httpd 전용이던 acval에서 확장되어 나왔고, httpd와 Tomcat, JEUS, WebtoB, WebLogic, WebSphere, iPlanet 설정을 분석합니다.
 
+## v0.7.5 (2026-12-02)
+
+실제로 설치한 WebLogic 8.1, 9.2, 10.3.6과 WebSphere 8.5.5, 9.0.5의 설정 파일로 테스트하면서 찾은 WebLogic 9 분석기(`-t wls9`)의 문제를 고쳤습니다.
+
+### Fixed
+- WebLogic 9 이상(`wls9`): `config.xml`에 `listen-port`가 없으면(기본값) 포트가 `null`로, Summary에 `"http_port":"null"`로 나오던 문제. 이제 `(default) 7001`로 표시하고 Summary에는 `7001`을 넣습니다.
+- WebLogic 9 이상(`wls9`): 비어 있는 `listen-address`, 로그 회전 방식, 접근 로그 파일 이름, Stuck Thread 시간처럼 기본값이라 파일에 없는 값을 `(X) N/A` 대신 `(default) 값`으로 표시합니다. 8.1 방식 큐를 쓰지 않으면 스레드를 Self Tuning `(default) 1/400`으로 표시합니다.
+- WebLogic 9 이상(`wls9`): 접근 로그 설정의 `file-name`, `rotation-type`을 읽지 못하던 문제
+- WebLogic 9 이상(`wls9`): 데이터소스의 `min-capacity`, `max-capacity`를 읽지 않아 항상 `(X) N/A`로 나오던 문제, Min 항목에 Max 값을 표시하던 문제
+
+### Tested
+- 실제 설치한 WebLogic 8.1.6, 9.2.3, 10.3.6과 WebSphere 8.5.5.31, 9.0.5.29의 설정 파일로 실행했습니다. `wls9` 외 제품의 출력은 v0.7.4와 같습니다.
+- 로컬 JVM에서 `tests/audit_parsers.py` 77건과 `tests/verify.py` 15개 통과(WebLogic 9 기본값과 데이터소스 용량 검증 추가)
+- 실제 Java 5(Sun JRE 1.5.0_14)에서 `tests/java5/verify.sh` 통과
+
 ## v0.7.4 (2026-12-02)
 
 Apache 설정을 다른 서버에서 복사해 와서 분석할 때, 절대 경로로 적은 `Include`를 찾지 못하던 문제를 고쳤습니다.
