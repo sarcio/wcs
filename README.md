@@ -1,6 +1,6 @@
 # wcs
 
-WAS Configuration Scanner (v0.7.6)
+WAS Configuration Scanner (v0.7.7)
 
 WAS와 웹 서버의 설정 파일을 읽어 호스트, JVM 옵션, 포트, 스레드, 데이터소스, 애플리케이션 구성을 표로 보여주는 도구입니다. Apache HTTP Server 설정을 분석하는 acval에서 확장되었습니다.
 
@@ -28,7 +28,7 @@ WAS와 웹 서버의 설정 파일을 읽어 호스트, JVM 옵션, 포트, 스�
 
 ## 주요 기능
 
-- Apache HTTP Server, Tomcat, JEUS, WebtoB, WebLogic, WebSphere, iPlanet의 설정을 분석합니다.
+- Apache HTTP Server, nginx, Tomcat, JEUS, WebtoB, WebLogic, WebSphere, iPlanet의 설정을 분석합니다.
 - 포트, 스레드 풀, 데이터소스, 애플리케이션 구성을 콘솔 표로 출력합니다.
 - `-p`로 지정한 프로세스의 JVM 옵션과 APM 도구 정보를 읽습니다.
 - 일부 제품은 기본값을 `(default)`로 구분하고, 확인이 필요한 설정을 Check 표에 표시합니다.
@@ -49,6 +49,7 @@ WAS와 웹 서버의 설정 파일을 읽어 호스트, JVM 옵션, 포트, 스�
 | `jus7`, `jus8` (`jeus7`, `jeus8`) | TmaxSoft JEUS 7, 8 | `-sd` 도메인 디렉터리 또는 `-f domain.xml` | `config/domain.xml` |
 | `jus6` (`jeus6`) | TmaxSoft JEUS 6 | `-sd` 도메인 디렉터리 | `JEUSMain.xml`, `WEBMain.xml` |
 | `webtob5` (`webtob`) | TmaxSoft WebtoB 5 | `-f http.m 경로` 또는 `-sd WEBTOB_HOME` | `config/http.m` |
+| `nginx` | nginx | `-f nginx.conf 경로` 또는 `-sd` 설정 디렉터리(`/etc/nginx`, nginx 설치 디렉터리) | `nginx.conf`와 `include`한 파일 |
 | `wls12`, `wls14` (`weblogic12`, `weblogic14`) | Oracle WebLogic 12c, 14c | `-sd` 도메인 디렉터리 또는 `-f config.xml` | `config/config.xml`, `config/jdbc/*-jdbc.xml`, `bin/setDomainEnv.sh` |
 | `wls9` (`weblogic9`) | Oracle WebLogic 9 이상 | `-sd` 도메인 디렉터리 | `config/config.xml`과 JDBC 설정 |
 | `wls8` (`weblogic8`) | Oracle WebLogic 8 | `-sd` 도메인 디렉터리 | `config.xml` |
@@ -88,6 +89,7 @@ java -jar wcs.jar -t httpd   -f /etc/httpd/conf/httpd.conf                      
 java -jar wcs.jar -t tomcat  -sd /opt/tomcat                                      # Tomcat 7 ~ 10.1 (-f server.xml 도 가능)
 java -jar wcs.jar -t jus8    -sd /opt/tmax/jeus8/domains/jeus_domain              # JEUS 7, 8 (jus7도 같음)
 java -jar wcs.jar -t webtob5 -f /opt/tmax/webtob/config/http.m                    # WebtoB 5
+java -jar wcs.jar -t nginx   -f /etc/nginx/nginx.conf                              # nginx
 java -jar wcs.jar -t wls14   -sd /u01/domains/mydomain                            # WebLogic 12, 14 (wls12도 같음)
 java -jar wcs.jar -t wsp85   -sd /opt/IBM/WebSphere/AppServer/profiles/AppSrv01   # WebSphere 8.0, 8.5
 
@@ -112,6 +114,7 @@ java -jar wcs.jar -t wls9 -sd /u01/domains/mydomain -p 12345
 - **Tomcat**: `server.xml`의 Connector(스레드, acceptCount, TLS, AJP), Executor, Resource(데이터소스), Host, Valve, Context를 보여주고, 기본값을 쓰는 항목은 `(default)`로 표시합니다. `-sd`를 주면 `conf/context.xml`과 `conf/ENGINE/HOST/*.xml`의 Resource, `bin/setenv.sh`의 `JAVA_OPTS`, `lib/catalina.jar`의 버전도 읽습니다. Resource 표의 `defined in` 열이 정의된 파일을 알려줍니다. TLS는 `SSLEnabled="true"`일 때만 `on`으로 표시하고, `secure`나 `scheme="https"`만 있는 커넥터는 TLS 프록시 뒤에 있는 것으로 따로 표시합니다.
 - **WebLogic 12, 14**: `config.xml`에는 기본값이 적혀 있지 않아 값이 없으면 `(default)`로 표시합니다. 동적 클러스터의 서버는 `config.xml`에 개별로 나오지 않아 클러스터 줄에 크기와 최대 개수, 템플릿, 접두어로 보여줍니다. 서버의 네트워크 채널과 공유 라이브러리도 표로 보여줍니다. SSL은 `<ssl>`에 `<enabled>true</enabled>`가 있을 때만 켜진 것으로 표시합니다. JVM 옵션은 `server-start`의 인자와 `bin/setDomainEnv.sh`의 해당 줄을 텍스트로 보여주며 실행 시점의 최종 값은 아닙니다.
 - **WebSphere 8.5**: `variables.xml`의 `${변수}`를 서버, 노드, 셀 순서로 치환합니다. 데이터소스 사용자는 `security.xml`의 별칭에서 찾습니다. 데이터소스는 셀, 클러스터, 노드, 서버 범위의 `resources.xml`을 모두 읽고, 노드의 호스트 이름은 `serverindex.xml`에서 읽습니다.
+- **nginx**: `include`는 그 자리에서 읽고 와일드카드를 펼치며, 상대 경로는 `nginx.conf`가 있는 폴더를 기준으로 찾습니다. 다른 서버에서 복사한 설정이면 `include /etc/nginx/conf.d/*.conf` 같은 절대 경로를 복사본 폴더에서 찾고, 복사본 밖을 가리키는 심볼릭 링크(예: `sites-enabled/default`)는 경고하고 건너뜁니다. 결과는 Main, HTTP, Server, Location, Upstream, Stream server 표로 보여주고, 파일에 없는 값은 nginx 문서의 기본값을 `(default)`로 표시합니다. Check 표는 `server_tokens`가 꺼져 있지 않은 경우, `autoindex on`, TLSv1과 TLSv1.1 같은 오래된 `ssl_protocols`, 인증서 없는 `ssl` 리스너, upstream이 아닌 이름으로 보내는 `proxy_pass`를 알려줍니다. `if`, `map` 같은 조건과 변수는 평가하지 않습니다.
 - **WebtoB 5**: `*NODE`, `*SVRGROUP`, `*SERVER`, `*URI`, `*ALIAS`, `*LOGGING` 등을 읽고 알 수 없는 구역은 그대로 보여줍니다. 속성 이름의 대소문자는 구분하지 않습니다.
 - **비밀값**: 비밀번호, 시크릿, 암호화된 값은 출력하지 않고 설정 여부만 `(set, hidden)`으로 표시합니다. JVM 옵션, URL, 속성 목록처럼 긴 값 안에 적힌 `...password=값`, `secret=값`, `://사용자:비밀번호@`는 값만 `(hidden)`으로 가립니다. 이름에 password, secret, pwd가 들어가면 비밀값이 아니어도 가려질 수 있습니다.
 - **문자셋**: 설정 파일은 UTF-8로 읽을 수 있으면 UTF-8로, 아니면 실행 환경의 기본 문자셋이나 MS949로 읽습니다.
@@ -122,7 +125,7 @@ java -jar wcs.jar -t wls9 -sd /u01/domains/mydomain -p 12345
 |---|---|
 | `-h`, `--help` | 도움말 |
 | `-t`, `--type` | 제품 종류 (위 표, 기본 `httpd`) |
-| `-f`, `--filename` | 설정 파일 경로 (httpd, tomcat, jus7, webtob5, wls12) |
+| `-f`, `--filename` | 설정 파일 경로 (httpd, nginx, tomcat, jus7, webtob5, wls12) |
 | `-sd`, `--serverdirectory` | 서버, 도메인, 프로파일 디렉터리 |
 | `-p`, `--pid` | 프로세스 ID. JVM 옵션, 메모리, APM 정보를 추가로 읽습니다 |
 | `-o`, `--output` | 콘솔에 출력 (기본 동작과 같아 생략해도 됩니다) |
@@ -185,7 +188,8 @@ WebLogic 9 도메인 하나를 읽은 결과의 일부입니다.
 
 ### 검증 범위
 
-- 샘플 설정 파일을 실제 Java 5에서 실행해 확인한 제품: httpd 2.4, tomcat 9와 10.1, jus7(8), webtob5, wls9, wls12(14), wsp85.
+- 샘플 설정 파일을 실제 Java 5에서 실행해 확인한 제품: httpd 2.4, nginx, tomcat 9와 10.1, jus7(8), webtob5, wls9, wls12(14), wsp85.
+- nginx는 공식 Docker 이미지(nginx 1.27)와 Ubuntu 24.04 패키지의 기본 설정 파일, 그리고 nginx 1.27의 `nginx -t`를 통과한 테스트 설정으로 확인했습니다. 운영 중인 서버의 설정 파일로는 확인하지 못했습니다.
 - 실제 설치한 서버의 설정 파일로 확인한 제품: WebLogic 8.1.6(`wls8`), 9.2.3(`wls9`), 10.3.6(`wls9`, `wls12`), WebSphere 8.5.5.31과 9.0.5.29(`wsp85`, 서버 디렉터리는 `wsp6`). 모두 설치 직후의 기본 도메인과 프로파일이라 클러스터, 데이터소스 같은 구성은 거의 없습니다.
 - Apache 2.4, Tomcat 9와 10, JEUS 7과 8, WebtoB 5, WebLogic 12와 14, WebSphere 8.5는 문서와 웹 자료를 바탕으로 작성한 샘플로 검증했으며, 실제 서버 설정 파일로는 검증하지 않았습니다. JEUS 7과 8, WebtoB 5, WebSphere 8.5는 공식 문서 본문과의 대조도 수행하지 못했습니다. 실제 파일의 요소 이름이나 구조가 다르면 값이 `(X) N/A`로 표시되거나 누락될 수 있습니다. 새 파서는 각 요소를 선택 사항으로 처리합니다.
 - jus6, wsp6, ipl6, ipl7은 직접 만든 샘플로도 확인했습니다(한 줄 XML, 작은따옴표, XML 접두어 같은 형식 차이 포함). jus6, ipl6, ipl7은 실제 서버의 설정 파일로는 확인하지 못했습니다. java_process는 확인하지 않았습니다.

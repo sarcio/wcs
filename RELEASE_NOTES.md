@@ -4,6 +4,21 @@
 
 wcs는 WAS Configuration Scanner입니다. Apache httpd 전용이던 acval에서 확장되어 나왔고, httpd와 Tomcat, JEUS, WebtoB, WebLogic, WebSphere, iPlanet 설정을 분석합니다.
 
+## v0.7.7 (2026-12-03)
+
+nginx 설정 분석을 추가했습니다.
+
+### Added
+- nginx(`-t nginx`): `-f nginx.conf` 또는 `-sd` 설정 디렉터리(`/etc/nginx`, nginx 설치 디렉터리)를 읽습니다. Main, HTTP, Server, Location, Upstream(http와 stream), Stream server 표로 보여주고, 파일에 없는 값은 nginx 문서의 기본값을 `(default)`로 표시합니다.
+- nginx: `include`는 그 자리에서 읽고 와일드카드를 펼치며 순환을 막습니다. 다른 서버에서 복사한 설정이면 `include /etc/nginx/conf.d/*.conf` 같은 절대 경로를 복사본 폴더에서 찾고, 복사본 밖을 가리키는 끊긴 심볼릭 링크(예: `sites-enabled/default`)는 경고하고 건너뜁니다.
+- nginx Check 표: `server_tokens`가 꺼져 있지 않은 경우, `autoindex on`, TLSv1과 TLSv1.1 같은 오래된 `ssl_protocols`, 인증서 없는 `ssl` 리스너, upstream이 아닌 이름으로 보내는 `proxy_pass`
+
+### Tested
+- 공식 nginx 1.27 Docker 이미지와 Ubuntu 24.04 nginx 패키지의 기본 설정 파일로 확인했습니다. 운영 중인 서버의 설정 파일로는 확인하지 못했습니다.
+- nginx 1.27의 `nginx -t`를 통과한 테스트 설정(`tests/data/nginx`) 추가
+- 로컬 JVM에서 `tests/audit_parsers.py` 77건과 `tests/verify.py` 18개 통과(nginx 샘플과 복사한 설정 검증 추가)
+- 실제 Java 5(Sun JRE 1.5.0_14)에서 `tests/java5/verify.sh` 통과(nginx 포함)
+
 ## v0.7.6 (2026-12-03)
 
 실제 JEUS 7 서버에서 실행한 결과로 찾은 표시 문제를 고쳤습니다.
