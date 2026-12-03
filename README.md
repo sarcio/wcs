@@ -1,6 +1,6 @@
 # wcs
 
-WAS Configuration Scanner (v0.7.13)
+WAS Configuration Scanner (v0.7.14)
 
 WAS와 웹 서버의 설정 파일을 읽어 호스트, JVM 옵션, 포트, 스레드, 데이터소스, 애플리케이션 구성을 표로 보여주는 도구입니다. Apache HTTP Server 설정을 분석하는 acval에서 확장되었습니다.
 
@@ -58,6 +58,8 @@ WAS와 웹 서버의 설정 파일을 읽어 호스트, JVM 옵션, 포트, 스�
 | `ipl6` (`iplanet6`) | iPlanet (Sun Web Server) 6 | `-sd` 인스턴스 디렉터리 | `config/server.xml`, `config/magnus.conf`, obj 파일 |
 | `ipl7` (`iplanet7`) | iPlanet (Sun Web Server) 7 | `-sd` 인스턴스 디렉터리 | `config/server.xml`, obj 파일 |
 | `java_process` | 실행 중인 Java 프로세스 | `-p PID` | 프로세스 정보 |
+| `host` | wcs를 실행한 서버의 사양 | 없음 | 호스트 이름, OS, CPU 모델, 물리 코어, 논리 CPU, 메모리 |
+| `process` | 실행 중인 프로세스의 상태 | `-p PID` | PID, 부모 PID, 계정, 상태, 경과 시간, CPU 사용률, RSS, 명령 |
 
 ## 사용법
 
@@ -95,6 +97,9 @@ java -jar wcs.jar -t nginx   -f /etc/nginx/nginx.conf                           
 sudo nginx -T > nginx-T.txt 2>&1; java -jar wcs.jar -t nginx -f nginx-T.txt       # nginx -T 출력
 java -jar wcs.jar -t wls14   -sd /u01/domains/mydomain                            # WebLogic 12, 14 (wls12도 같음)
 java -jar wcs.jar -t wsp85   -sd /opt/IBM/WebSphere/AppServer/profiles/AppSrv01   # WebSphere 8.0, 8.5
+java -jar wcs.jar -t host                                                         # 이 서버의 사양(OS, CPU, 메모리)
+java -jar wcs.jar -t process -p 12345                                             # 프로세스 상태만
+java -jar wcs.jar -t tomcat  -sd /opt/tomcat --host-info -p 12345                 # 설정, 서버 사양, 프로세스 상태를 함께
 
 ```
 
@@ -116,7 +121,7 @@ java -jar wcs.jar -t wls9 -sd /u01/domains/mydomain -p 12345
 - **Apache 2.4**: `Include`, `IncludeOptional`은 와일드카드와 디렉터리를 펼치고, 상대 경로는 `ServerRoot`를 기준으로 찾습니다. `httpd.conf`가 `ServerRoot` 밖에 있으면(다른 서버에서 복사한 파일) `httpd.conf`가 있는 폴더와 그 상위 폴더에서 먼저 찾습니다. 이때 절대 경로라도 그 경로에 파일이 없고 원래 `ServerRoot`로 시작하면(`Include /etc/httpd/conf.d/*.conf`) 복사본 폴더에서 찾습니다. 지시자와 값은 공백이나 탭으로 구분하고, 섹션은 깊이에 상관없이 읽어 3단계보다 깊은 섹션은 두 번째 부모 열에 이어 붙입니다. 분석하지 못한 줄이 있으면 나머지를 읽은 뒤 종료 코드 `1`로 끝납니다. `${NAME}`은 파일의 `Define`, 시작 스크립트의 변수, 실행한 셸의 환경 변수 순서로 찾아 치환하고, 어디에도 없으면 그대로 두고 경고합니다. `Include`는 Apache처럼 그 자리에서 읽으므로, include된 파일의 `Define`은 그 아래 줄부터 적용됩니다. 서로를 include하는 경우는 한 번만 읽습니다. `<If>`, `<IfDefine>` 같은 조건 구역은 평가하지 않고 안의 지시자를 그대로 보여줍니다.
 - **Apache 시작 스크립트 변수**: LENA처럼 `Include ${INSTALL_PATH}/conf/extra/httpd-ssl.conf`, `Listen ${SERVICE_PORT}`의 값을 시작 스크립트가 정하는 경우, `httpd.conf` 폴더의 상위 폴더에 있는 `env.sh`(LENA, 이어서 `bin/customenv.sh`), 같은 폴더의 `env.sh`나 `envvars`(Debian, Ubuntu), 상위 폴더의 `bin/envvars`(Apache 빌드) 중 처음 찾은 파일을 읽습니다. 다른 파일이면 `-env`로 지정합니다. `export NAME=값`, `${X}`, `${X:-기본값}`, 따옴표, `` `expr ${A} + N` ``을 처리하고, `cd ...; pwd` 같은 명령이나 `if` 블록 안의 값은 알 수 없어 쓰지 않습니다. 다른 서버에서 복사한 설정이면 이 PC에 없는 절대 경로(`/engn/servers/WEB_8080/conf/extra/*.conf`)를 경로 뒷부분(`extra/*.conf`)으로 복사본 폴더에서 찾습니다.
 - **Apache 요약 표**: 지시자 목록 뒤에 Listen(어느 `IfModule` 안인지 포함), VirtualHost(ServerName, ServerAlias, DocumentRoot, SSL 인증서, 적용되는 SSLProtocol), Log, WAS connection 표를 보여줍니다. WAS connection 표는 `ProxyPass`(`<Location>` 안의 형식 포함), `BalancerMember`, `JkMount`, `RewriteRule [P]`와 `JkMountFile`(uriworkermap.properties)의 매핑을 모으고, `JkWorkersFile`(기본 `conf/workers.properties`)을 읽어 JK worker 표(type, host:port, balance_workers)를 만듭니다. Check 표는 workers 파일에 없는 worker를 쓰는 `JkMount`와 `BalancerMember`가 없는 `balancer://`를 알려줍니다.
-- **Tomcat**: `server.xml`의 Connector(스레드, acceptCount, TLS, AJP), Executor, Resource(데이터소스), Host, Valve, Context를 보여주고, 기본값을 쓰는 항목은 `(default)`로 표시합니다. `-sd`를 주면 `conf/context.xml`과 `server.xml`에 선언된 Engine과 Host의 `conf/ENGINE/HOST/*.xml`(Host에 `xmlBase`가 있으면 그 폴더)의 Resource, `bin/setenv.sh`의 `JAVA_OPTS`, `lib/catalina.jar`의 버전도 읽습니다. Tomcat이 읽지 않는 폴더(예: 백업으로 둔 `conf/unused/`)는 읽지 않습니다. 버전이 들어 있는 `lib/catalina.jar`는 `CATALINA_HOME`에서 읽습니다. `CATALINA_HOME`은 `-home`, `CATALINA_BASE` 자체(jar가 있으면), `CATALINA_BASE/bin`의 스크립트에 적힌 `CATALINA_HOME=`, 실행한 셸의 환경 변수 순서로 찾고, 어디서 찾았는지 함께 표시합니다. 찾지 못하면 Version 행에 이유를 표시합니다. `setenv.sh`는 Tomcat처럼 `CATALINA_BASE/bin`에 없으면 `CATALINA_HOME/bin`에서 읽습니다. Resource 표의 `defined in` 열이 정의된 파일을 알려줍니다. TLS 열은 `SSLEnabled="true"`일 때만 `on`이고, `scheme`과 `secure`는 extra 열에 적힌 값 그대로(`scheme=https secure=true`) 보여줍니다. Server의 `shutdown` 명령은 종료 포트의 비밀번호 역할을 하므로 기본값(`SHUTDOWN`)인지만 표시하고, 직접 정한 값은 `(custom, hidden)`으로 가립니다.
+- **Tomcat**: `server.xml`의 Connector(스레드, acceptCount, TLS, AJP), Executor, Resource(데이터소스), Host, Valve, Context를 보여주고, 기본값을 쓰는 항목은 `(default)`로 표시합니다. `-sd`를 주면 `conf/context.xml`과 `server.xml`에 선언된 Engine과 Host의 `conf/ENGINE/HOST/*.xml`(Host에 `xmlBase`가 있으면 그 폴더)의 Resource, `bin/setenv.sh`의 `JAVA_OPTS`, `lib/catalina.jar`의 버전도 읽습니다. Tomcat이 읽지 않는 폴더(예: 백업으로 둔 `conf/unused/`)는 읽지 않습니다. 버전이 들어 있는 `lib/catalina.jar`는 `CATALINA_HOME`에서 읽습니다. `CATALINA_HOME`은 `-home`, `CATALINA_BASE` 자체(jar가 있으면), `CATALINA_BASE/bin`의 스크립트에 적힌 `CATALINA_HOME=`, 실행한 셸의 환경 변수 순서로 찾고, 어디서 찾았는지 함께 표시합니다. 찾지 못하면 Version 행에 이유를 표시합니다. `setenv.sh`는 Tomcat처럼 `CATALINA_BASE/bin`에 없으면 `CATALINA_HOME/bin`에서 읽습니다. Resource 표의 `defined in` 열이 정의된 파일을 알려줍니다. TLS 열은 `SSLEnabled="true"`일 때만 `on`이고, `scheme`과 `secure`는 extra 열에 적힌 값 그대로(`scheme=https secure=true`) 보여줍니다. Server의 `shutdown` 명령은 종료 포트의 비밀번호 역할을 하므로 기본값(`SHUTDOWN`)인지만 표시하고, 직접 정한 값은 `(custom, hidden)`으로 가립니다. 요약 표 외에 파일에 명시한 값만 모은 Connector settings(포트별 `keepAliveTimeout`, `maxPostSize`, `maxHttpHeaderSize`, `maxHeaderCount`, `proxyName`, `proxyPort` 등 13개), Executor settings(이름별 `maxQueueSize`, `maxIdleTime`, `threadPriority` 등 6개), Host settings(이름별 `deployOnStartup`, `deployIgnore`, `xmlBase` 등 7개) 표를 보여줍니다. 지정하지 않은 항목은 나오지 않습니다.
 - **WebLogic 12, 14**: `config.xml`에는 기본값이 적혀 있지 않아 값이 없으면 `(default)`로 표시합니다. 동적 클러스터의 서버는 `config.xml`에 개별로 나오지 않아 클러스터 줄에 크기와 최대 개수, 템플릿, 접두어로 보여줍니다. 서버의 네트워크 채널과 공유 라이브러리도 표로 보여줍니다. SSL은 `<ssl>`에 `<enabled>true</enabled>`가 있을 때만 켜진 것으로 표시합니다. JVM 옵션은 `server-start`의 인자와 `bin/setDomainEnv.sh`의 해당 줄을 텍스트로 보여주며 실행 시점의 최종 값은 아닙니다.
 - **WebSphere 8.5**: `variables.xml`의 `${변수}`를 서버, 노드, 셀 순서로 치환합니다. 데이터소스 사용자는 `security.xml`의 별칭에서 찾습니다. 데이터소스는 셀, 클러스터, 노드, 서버 범위의 `resources.xml`을 모두 읽고, 노드의 호스트 이름은 `serverindex.xml`에서 읽습니다.
 - **nginx -T 출력**: `nginx -T`는 nginx가 실제로 읽은 모든 설정 파일을 한 파일로 내보냅니다. 이 출력을 `-f`로 주면 자동으로 알아보고, `include`를 디스크 대신 출력 안의 파일에서 찾습니다. 복사, 심볼릭 링크, 권한 문제가 없어 운영 서버에서 가장 정확한 방법입니다. `nginx -T`는 인증서 파일까지 열어 검사하므로 root로 실행해야 합니다(`sudo nginx -T`). 실패한 출력을 주면 원인과 실행 방법을 알려주고 종료합니다.
@@ -135,7 +140,8 @@ java -jar wcs.jar -t wls9 -sd /u01/domains/mydomain -p 12345
 | `-sd`, `--serverdirectory` | 서버, 도메인, 프로파일 디렉터리 |
 | `-home`, `--homedirectory` | Tomcat의 `CATALINA_HOME`이 `CATALINA_BASE`(`-sd`)와 다를 때 설치 디렉터리 |
 | `-env`, `--envfile` | httpd의 `${변수}` 값을 정하는 시작 스크립트 파일(`env.sh`, `envvars`). 없으면 자동으로 찾습니다 |
-| `-p`, `--pid` | 프로세스 ID. JVM 옵션, 메모리, APM 정보를 추가로 읽습니다 |
+| `-p`, `--pid` | 이 서버의 프로세스 ID. 결과 끝에 Local process snapshot 표(상태, 경과 시간, CPU 사용률, RSS)를 붙이고, WAS 제품은 JVM 옵션, 메모리, APM 정보도 읽습니다. PID가 없거나 읽을 권한이 없으면 경고하고 설정 분석 결과는 그대로 보여줍니다 |
+| `--host-info` | 결과 앞에 이 서버의 사양(Local host 표)을 붙입니다 |
 | `-o`, `--output` | 콘솔에 출력 (기본 동작과 같아 생략해도 됩니다) |
 | `-twk`, `--tablewidthkey` / `-twv`, `--tablewidthvalue` | 표의 키 칸, 값 칸 너비 (기본 40, 70) |
 | `-d`, `--debug` | 디버그 로그 |
@@ -146,6 +152,8 @@ java -jar wcs.jar -t wls9 -sd /u01/domains/mydomain -p 12345
 
 - Host: 호스트 이름, OS 버전
 - JVM, APM Tool: JVM 옵션, 사용 중인 APM 도구 (`-p`를 준 경우)
+- Local host: wcs를 실행한 서버의 OS, CPU 모델, 물리 코어, 논리 CPU, 메모리. Linux는 소켓 수와 가용 메모리도 표시합니다. 가상 머신이나 컨테이너에서는 그 환경에 보이는 값입니다 (`-t host`, `--host-info`)
+- Local process snapshot: `-p`로 준 프로세스의 상태, 경과 시간, CPU 사용률, RSS(KiB, JVM을 포함한 프로세스 전체의 상주 메모리) (`ps`로 읽음)
 - Component Count: 서버, 클러스터, 애플리케이션, 데이터소스 개수
 - Configuration: 서버(주소, 포트, 클러스터), 로그, 스레드 풀, 데이터소스, 애플리케이션 등 제품별 설정
 - 이슈: 확인이 필요한 항목 (예: 데이터소스 비밀번호를 설정 파일에서 확인할 수 없음)
@@ -191,7 +199,7 @@ WebLogic 9 도메인 하나를 읽은 결과의 일부입니다.
 - 보안 점검 도구가 아닙니다. Check 표는 참고용이고 점검 기준 전체를 다루지 않습니다.
 - 새로 추가한 제품은 실제 서버의 설정 파일로 확인하지 못했습니다. 아래 검증 범위를 참고하세요.
 - 결과는 콘솔 표로 출력하며 JSON 출력은 지원하지 않습니다.
-- 네트워크에 접속하지 않고, 결과를 외부로 보내지 않으며, 설정 파일을 바꾸지 않습니다. 분석하는 PC에서 OS 명령을 실행하는 경우는 두 가지입니다. wls8, wls9, ipl6, ipl7 결과의 Host 표는 wcs를 실행한 PC의 호스트 이름과 OS(`hostname`, `uname`)이고, `-p`로 준 프로세스는 `ps`로 읽습니다. 다른 서버에서 복사한 설정을 분석하면 Host 표는 그 서버가 아니라 분석한 PC의 값입니다.
+- 네트워크에 접속하지 않고, 결과를 외부로 보내지 않으며, 설정 파일을 바꾸지 않습니다. 분석하는 PC에서 OS 명령을 실행하는 경우는 세 가지입니다. wls8, wls9, ipl6, ipl7 결과의 Host 표와 `-t host`, `--host-info`의 Local host 표는 wcs를 실행한 PC의 값(`hostname`, `uname`, Linux는 `lscpu`, `getconf`와 `/proc/meminfo`, macOS는 `system_profiler`)이고, `-p`로 준 프로세스는 `ps`로 읽습니다. 다른 서버에서 복사한 설정을 분석하면 이 표들은 그 서버가 아니라 분석한 PC의 값입니다.
 - 출력에는 호스트 이름, 경로, 데이터소스 URL이 포함됩니다. 공유 전에 내용을 확인해야 합니다.
 
 ### 검증 범위

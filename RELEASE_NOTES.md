@@ -4,6 +4,27 @@
 
 wcs는 WAS Configuration Scanner입니다. Apache httpd 전용이던 acval에서 확장되어 나왔고, httpd와 Tomcat, JEUS, WebtoB, WebLogic, WebSphere, iPlanet 설정을 분석합니다.
 
+## v0.7.14 (2026-12-03)
+
+Tomcat `server.xml`에 명시한 설정 26개를 포트와 이름별로 보여주고, 서버 사양(`-t host`)과 프로세스 상태(`-p`) 조회를 추가했습니다.
+
+### Added
+- Tomcat Connector settings 표: 포트별로 `keepAliveTimeout`, `maxKeepAliveRequests`, `asyncTimeout`, `connectionUploadTimeout`, `disableUploadTimeout`, `maxPostSize`, `maxSwallowSize`, `maxParameterCount`, `maxHttpHeaderSize`, `maxHttpRequestHeaderSize`, `maxHeaderCount`, `proxyName`, `proxyPort`
+- Tomcat Executor settings 표: 이름별로 `className`, `maxIdleTime`, `maxQueueSize`, `threadPriority`, `daemon`, `threadRenewalDelay`
+- Tomcat Host settings 표: 이름별로 `deployOnStartup`, `deployXML`, `copyXML`, `xmlBase`, `createDirs`, `deployIgnore`, `backgroundProcessorDelay`
+- 세 표 모두 파일에 명시한 값만 보여주고, 명시한 값이 없으면 표를 출력하지 않습니다. 예를 들어 8080과 8081의 `keepAliveTimeout`이 다르면 각 포트 옆에 따로 나옵니다.
+- `-t host`: PID 없이 wcs를 실행한 서버의 사양(호스트 이름, OS와 배포판, 아키텍처, CPU 모델, 물리 코어, 논리 CPU, 총 메모리)을 보여줍니다. Linux는 CPU 소켓 수와 가용 메모리도 보여줍니다. 제품 분석에 `--host-info`를 붙이면 같은 표가 결과 앞에 나옵니다.
+- `-p PID`: 설정 분석 결과 끝에 Local process snapshot 표(PID, 부모 PID, 계정, 상태, 경과 시간, CPU 사용률, RSS, 명령)를 붙입니다. PID가 없거나 읽을 권한이 없으면 경고하고 설정 분석 결과는 그대로 보여줍니다. `-t process -p PID`는 이 표만 보여주고, PID를 읽지 못하면 종료 코드 `1`로 끝납니다.
+
+### Changed
+- `-p`의 프로세스 조회를 `ps -ef | grep java | grep PID`에서 셸 없이 `ps -ww -p PID -o args=`로 바꿨습니다. PID 번호가 다른 프로세스의 인자에 들어 있어도 그 프로세스를 잘못 고르지 않습니다. `-ww`를 모르는 ps(Solaris, 일부 AIX)에서는 `-ww` 없이 다시 실행합니다.
+- 실제 Java 5 검증 스크립트(`tests/java5/verify.sh`): 검증 컨테이너의 `grep`이 가끔 Segmentation fault로 죽어 검사가 건너뛰어지던 문제를 막으려고, `grep`이 죽으면 다시 실행하고 계속 실패하면 FAIL로 처리합니다.
+
+### Tested
+- 로컬 JVM에서 `tests/audit_parsers.py` 77건과 `tests/verify.py` 31개 통과(Tomcat 명시 설정, 호스트 사양, 모의 ps 출력으로 프로세스 표와 없는 PID 처리 검증 추가)
+- 공식 Docker 이미지 `tomcat:9.0-jre17`(Ubuntu, aarch64)에서 실행 중인 Tomcat의 Java PID로 `-t process`, 없는 PID(종료 코드 1), `-t host`(소켓, 코어, 메모리) 확인. macOS에서도 `-t host` 확인
+- 실제 Java 5(Sun JRE 1.5.0_14)에서 `tests/java5/verify.sh` 통과(Tomcat 명시 설정, `-t host`, `--host-info`, `-t process` 추가)
+
 ## v0.7.13 (2026-12-03)
 
 분석하는 PC의 정보가 설정 파일의 정보처럼 보이던 표시와 README 설명을 바로잡았습니다.
