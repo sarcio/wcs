@@ -4,6 +4,21 @@
 
 wcs는 WAS Configuration Scanner입니다. Apache httpd 전용이던 acval에서 확장되어 나왔고, httpd와 Tomcat, JEUS, WebtoB, WebLogic, WebSphere, iPlanet 설정을 분석합니다.
 
+## v0.7.11 (2026-12-03)
+
+외부 검토에서 재현된 Tomcat 세 건과 nginx 한 건을 고쳤습니다.
+
+### Fixed
+- Tomcat: Server의 `shutdown` 명령을 직접 정한 경우 그 값이 결과에 그대로 나오던 문제. 종료 포트의 비밀번호 역할을 하므로 이제 `SHUTDOWN (default)`, `(default) SHUTDOWN`(지정 안 함), `(custom, hidden)`으로만 표시합니다.
+- Tomcat: `conf/` 아래의 모든 하위 폴더에서 Resource를 읽어, Tomcat이 읽지 않는 백업 폴더(예: `conf/unused/retired/app.xml`)의 데이터소스까지 Resource 표에 나오던 문제. 이제 `server.xml`에 선언된 Engine과 Host의 `conf/ENGINE/HOST/`만 읽고, Host에 `xmlBase`가 있으면 그 폴더를 읽습니다.
+- Tomcat Connector 표: `SSLEnabled="true" secure="true" scheme="https"`인 커넥터에 TLS `on`과 "TLS is not terminated here"가 함께 나오던 문제. TLS 열은 `SSLEnabled`만 따르고, extra 열에는 `scheme=https`, `secure=true`처럼 적힌 값만 보여줍니다. 이 속성만으로 앞단 프록시 구성을 판단하지 않습니다.
+- nginx Server 표: 한 server 블록에 `server_name`을 여러 줄로 적으면 첫 줄의 이름만 나오던 문제. 이제 모든 이름을 적힌 순서대로 보여줍니다.
+
+### Tested
+- 검토에서 쓴 재현 설정(사용자 지정 shutdown, 백업 폴더의 Resource, `xmlBase`, TLS 커넥터, 여러 줄 `server_name`)을 `tests/verify.py`에 추가. 사용자 지정 shutdown 문자열이 전체 출력에 없는지 확인합니다.
+- 로컬 JVM에서 `tests/audit_parsers.py` 77건과 `tests/verify.py` 27개 통과
+- 실제 Java 5(Sun JRE 1.5.0_14)에서 `tests/java5/verify.sh` 통과
+
 ## v0.7.10 (2026-12-03)
 
 LENA처럼 시작 스크립트(`env.sh`)가 정하는 `${INSTALL_PATH}` 같은 변수를 쓰는 Apache 설정에서 Include가 풀리지 않던 문제를 고쳤습니다.
