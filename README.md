@@ -1,6 +1,6 @@
 # wcs
 
-WAS Configuration Scanner (v0.7.12)
+WAS Configuration Scanner (v0.7.13)
 
 WAS와 웹 서버의 설정 파일을 읽어 호스트, JVM 옵션, 포트, 스레드, 데이터소스, 애플리케이션 구성을 표로 보여주는 도구입니다. Apache HTTP Server 설정을 분석하는 acval에서 확장되었습니다.
 
@@ -157,7 +157,7 @@ httpd는 `httpd.conf`의 지시자(`ServerRoot`, `Listen`, `ServerName`, `IfModu
 WebLogic 9 도메인 하나를 읽은 결과의 일부입니다.
 
 ```text
-  *** Host ***
+  *** Host (machine running wcs, not from the configuration) ***
 +----------------------+--------------------------------+
 | Hostname             | myhost                         |
 | OS Version Info      | Linux 3.10.0                   |
@@ -191,7 +191,7 @@ WebLogic 9 도메인 하나를 읽은 결과의 일부입니다.
 - 보안 점검 도구가 아닙니다. Check 표는 참고용이고 점검 기준 전체를 다루지 않습니다.
 - 새로 추가한 제품은 실제 서버의 설정 파일로 확인하지 못했습니다. 아래 검증 범위를 참고하세요.
 - 결과는 콘솔 표로 출력하며 JSON 출력은 지원하지 않습니다.
-- 호스트와 프로세스 정보를 얻기 위해 OS 명령을 실행하며, 포트 사용 여부는 로컬 서버에서 확인합니다. 설정 파일은 변경하지 않으며 외부로 결과를 전송하지 않습니다.
+- 네트워크에 접속하지 않고, 결과를 외부로 보내지 않으며, 설정 파일을 바꾸지 않습니다. 분석하는 PC에서 OS 명령을 실행하는 경우는 두 가지입니다. wls8, wls9, ipl6, ipl7 결과의 Host 표는 wcs를 실행한 PC의 호스트 이름과 OS(`hostname`, `uname`)이고, `-p`로 준 프로세스는 `ps`로 읽습니다. 다른 서버에서 복사한 설정을 분석하면 Host 표는 그 서버가 아니라 분석한 PC의 값입니다.
 - 출력에는 호스트 이름, 경로, 데이터소스 URL이 포함됩니다. 공유 전에 내용을 확인해야 합니다.
 
 ### 검증 범위

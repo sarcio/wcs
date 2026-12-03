@@ -4,6 +4,18 @@
 
 wcs는 WAS Configuration Scanner입니다. Apache httpd 전용이던 acval에서 확장되어 나왔고, httpd와 Tomcat, JEUS, WebtoB, WebLogic, WebSphere, iPlanet 설정을 분석합니다.
 
+## v0.7.13 (2026-12-03)
+
+분석하는 PC의 정보가 설정 파일의 정보처럼 보이던 표시와 README 설명을 바로잡았습니다.
+
+### Changed
+- wls8, wls9, ipl6, ipl7 결과의 Host 표 제목을 `Host (machine running wcs, not from the configuration)`로 바꿨습니다. 이 표의 호스트 이름과 OS는 wcs를 실행한 PC의 값이라, 다른 서버에서 복사한 설정을 분석하면 그 서버의 값이 아닙니다.
+- README 제한 사항: "포트 사용 여부는 로컬 서버에서 확인합니다"는 실제 동작과 달라 고쳤습니다. wcs는 네트워크에 접속하지 않고 포트도 확인하지 않습니다. 분석하는 PC에서 OS 명령을 실행하는 경우는 Host 표(`hostname`, `uname`)와 `-p`로 준 프로세스(`ps`) 두 가지입니다.
+
+### Tested
+- 로컬 JVM에서 `tests/audit_parsers.py` 77건과 `tests/verify.py` 28개 통과
+- 실제 Java 5(Sun JRE 1.5.0_14)에서 `tests/java5/verify.sh` 통과
+
 ## v0.7.12 (2026-12-03)
 
 Tomcat 설치본(`CATALINA_HOME`) 하나를 여러 인스턴스(`CATALINA_BASE`)가 함께 쓰는 구성을 지원합니다.
