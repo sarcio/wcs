@@ -4,6 +4,28 @@
 
 wcs는 WAS Configuration Scanner입니다. Apache httpd 전용이던 acval에서 확장되어 나왔고, httpd와 Tomcat, JEUS, WebtoB, WebLogic, WebSphere, iPlanet 설정을 분석합니다.
 
+## v0.7.10 (2026-12-03)
+
+LENA처럼 시작 스크립트(`env.sh`)가 정하는 `${INSTALL_PATH}` 같은 변수를 쓰는 Apache 설정에서 Include가 풀리지 않던 문제를 고쳤습니다.
+
+### Added
+- Apache: `httpd.conf` 근처의 시작 스크립트 변수 파일을 자동으로 읽어 `${변수}`를 치환합니다. 상위 폴더의 `env.sh`(LENA, 이어서 `bin/customenv.sh`), 같은 폴더의 `env.sh`나 `envvars`(Debian, Ubuntu), 상위 폴더의 `bin/envvars` 순서로 찾습니다.
+- `-env`, `--envfile` 옵션: 시작 스크립트 변수 파일을 직접 지정합니다.
+- Apache: 끝까지 값을 찾지 못한 `${변수}`를 한 줄 경고로 알려줍니다.
+
+### Changed
+- Apache: `${변수}`는 `Define`, 시작 스크립트 변수, 실행한 셸의 환경 변수 순서로 찾습니다. 이전에는 파일의 `Define`만 썼습니다.
+- Apache: 다른 서버에서 복사한 설정에서 `ServerRoot` 밖의 절대 경로(LENA의 `${INSTALL_PATH}/conf/extra/*.conf`)를 경로 뒷부분으로 복사본 폴더에서 찾습니다. `JkWorkersFile`, `JkMountFile`도 같습니다.
+
+### Fixed
+- Apache WAS connection 표: VirtualHost 안의 `JkMountFile` 매핑이 `(main server)`로 표시되던 문제
+
+### Tested
+- LENA 형식의 테스트 설정(`env.sh`, `bin/customenv.sh`, `conf/extra`)을 Ubuntu 24.04 apache2와 mod_jk에서 `. env.sh` 뒤 `apache2 -t`로 확인한 뒤 wcs 결과와 대조
+- Ubuntu 24.04의 `/etc/apache2/envvars`로 `${APACHE_LOG_DIR}`, `${APACHE_RUN_USER}` 치환 확인
+- 로컬 JVM에서 `tests/audit_parsers.py` 77건과 `tests/verify.py` 25개 통과(시작 스크립트 변수, `-env` 검증 추가)
+- 실제 Java 5(Sun JRE 1.5.0_14)에서 `tests/java5/verify.sh` 통과
+
 ## v0.7.9 (2026-12-03)
 
 실제 운영 중인 nginx 서버 두 곳(certbot을 쓰는 여러 사이트 구성)에서 돌려 본 결과로 nginx 분석을 보강했습니다.

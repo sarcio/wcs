@@ -1,6 +1,6 @@
 # wcs
 
-WAS Configuration Scanner (v0.7.9)
+WAS Configuration Scanner (v0.7.10)
 
 WAS와 웹 서버의 설정 파일을 읽어 호스트, JVM 옵션, 포트, 스레드, 데이터소스, 애플리케이션 구성을 표로 보여주는 도구입니다. Apache HTTP Server 설정을 분석하는 acval에서 확장되었습니다.
 
@@ -86,6 +86,7 @@ java -jar wcs.jar -t wls9 -sd /u01/domains/mydomain > result.txt
 
 ```sh
 java -jar wcs.jar -t httpd   -f /etc/httpd/conf/httpd.conf                       # Apache 2.2, 2.4
+java -jar wcs.jar -t httpd   -f /opt/lena/servers/web01/conf/httpd.conf          # LENA (env.sh 자동, -env 로 지정 가능)
 java -jar wcs.jar -t tomcat  -sd /opt/tomcat                                      # Tomcat 7 ~ 10.1 (-f server.xml 도 가능)
 java -jar wcs.jar -t jus8    -sd /opt/tmax/jeus8/domains/jeus_domain              # JEUS 7, 8 (jus7도 같음)
 java -jar wcs.jar -t webtob5 -f /opt/tmax/webtob/config/http.m                    # WebtoB 5
@@ -111,7 +112,8 @@ java -jar wcs.jar -t wls9 -sd /u01/domains/mydomain -p 12345
 
 ### 제품별 처리 방식
 
-- **Apache 2.4**: `Include`, `IncludeOptional`은 와일드카드와 디렉터리를 펼치고, 상대 경로는 `ServerRoot`를 기준으로 찾습니다. `httpd.conf`가 `ServerRoot` 밖에 있으면(다른 서버에서 복사한 파일) `httpd.conf`가 있는 폴더와 그 상위 폴더에서 먼저 찾습니다. 이때 절대 경로라도 그 경로에 파일이 없고 원래 `ServerRoot`로 시작하면(`Include /etc/httpd/conf.d/*.conf`) 복사본 폴더에서 찾습니다. 지시자와 값은 공백이나 탭으로 구분하고, 섹션은 깊이에 상관없이 읽어 3단계보다 깊은 섹션은 두 번째 부모 열에 이어 붙입니다. 분석하지 못한 줄이 있으면 나머지를 읽은 뒤 종료 코드 `1`로 끝납니다. 파일에 있는 `Define`은 `${NAME}`으로 치환하고, 파일에 없는 변수(환경 변수 등)는 그대로 둡니다. `Include`는 Apache처럼 그 자리에서 읽으므로, include된 파일의 `Define`은 그 아래 줄부터 적용됩니다. 서로를 include하는 경우는 한 번만 읽습니다. `<If>`, `<IfDefine>` 같은 조건 구역은 평가하지 않고 안의 지시자를 그대로 보여줍니다.
+- **Apache 2.4**: `Include`, `IncludeOptional`은 와일드카드와 디렉터리를 펼치고, 상대 경로는 `ServerRoot`를 기준으로 찾습니다. `httpd.conf`가 `ServerRoot` 밖에 있으면(다른 서버에서 복사한 파일) `httpd.conf`가 있는 폴더와 그 상위 폴더에서 먼저 찾습니다. 이때 절대 경로라도 그 경로에 파일이 없고 원래 `ServerRoot`로 시작하면(`Include /etc/httpd/conf.d/*.conf`) 복사본 폴더에서 찾습니다. 지시자와 값은 공백이나 탭으로 구분하고, 섹션은 깊이에 상관없이 읽어 3단계보다 깊은 섹션은 두 번째 부모 열에 이어 붙입니다. 분석하지 못한 줄이 있으면 나머지를 읽은 뒤 종료 코드 `1`로 끝납니다. `${NAME}`은 파일의 `Define`, 시작 스크립트의 변수, 실행한 셸의 환경 변수 순서로 찾아 치환하고, 어디에도 없으면 그대로 두고 경고합니다. `Include`는 Apache처럼 그 자리에서 읽으므로, include된 파일의 `Define`은 그 아래 줄부터 적용됩니다. 서로를 include하는 경우는 한 번만 읽습니다. `<If>`, `<IfDefine>` 같은 조건 구역은 평가하지 않고 안의 지시자를 그대로 보여줍니다.
+- **Apache 시작 스크립트 변수**: LENA처럼 `Include ${INSTALL_PATH}/conf/extra/httpd-ssl.conf`, `Listen ${SERVICE_PORT}`의 값을 시작 스크립트가 정하는 경우, `httpd.conf` 폴더의 상위 폴더에 있는 `env.sh`(LENA, 이어서 `bin/customenv.sh`), 같은 폴더의 `env.sh`나 `envvars`(Debian, Ubuntu), 상위 폴더의 `bin/envvars`(Apache 빌드) 중 처음 찾은 파일을 읽습니다. 다른 파일이면 `-env`로 지정합니다. `export NAME=값`, `${X}`, `${X:-기본값}`, 따옴표, `` `expr ${A} + N` ``을 처리하고, `cd ...; pwd` 같은 명령이나 `if` 블록 안의 값은 알 수 없어 쓰지 않습니다. 다른 서버에서 복사한 설정이면 이 PC에 없는 절대 경로(`/engn/servers/WEB_8080/conf/extra/*.conf`)를 경로 뒷부분(`extra/*.conf`)으로 복사본 폴더에서 찾습니다.
 - **Apache 요약 표**: 지시자 목록 뒤에 Listen(어느 `IfModule` 안인지 포함), VirtualHost(ServerName, ServerAlias, DocumentRoot, SSL 인증서, 적용되는 SSLProtocol), Log, WAS connection 표를 보여줍니다. WAS connection 표는 `ProxyPass`(`<Location>` 안의 형식 포함), `BalancerMember`, `JkMount`, `RewriteRule [P]`와 `JkMountFile`(uriworkermap.properties)의 매핑을 모으고, `JkWorkersFile`(기본 `conf/workers.properties`)을 읽어 JK worker 표(type, host:port, balance_workers)를 만듭니다. Check 표는 workers 파일에 없는 worker를 쓰는 `JkMount`와 `BalancerMember`가 없는 `balancer://`를 알려줍니다.
 - **Tomcat**: `server.xml`의 Connector(스레드, acceptCount, TLS, AJP), Executor, Resource(데이터소스), Host, Valve, Context를 보여주고, 기본값을 쓰는 항목은 `(default)`로 표시합니다. `-sd`를 주면 `conf/context.xml`과 `conf/ENGINE/HOST/*.xml`의 Resource, `bin/setenv.sh`의 `JAVA_OPTS`, `lib/catalina.jar`의 버전도 읽습니다. Resource 표의 `defined in` 열이 정의된 파일을 알려줍니다. TLS는 `SSLEnabled="true"`일 때만 `on`으로 표시하고, `secure`나 `scheme="https"`만 있는 커넥터는 TLS 프록시 뒤에 있는 것으로 따로 표시합니다.
 - **WebLogic 12, 14**: `config.xml`에는 기본값이 적혀 있지 않아 값이 없으면 `(default)`로 표시합니다. 동적 클러스터의 서버는 `config.xml`에 개별로 나오지 않아 클러스터 줄에 크기와 최대 개수, 템플릿, 접두어로 보여줍니다. 서버의 네트워크 채널과 공유 라이브러리도 표로 보여줍니다. SSL은 `<ssl>`에 `<enabled>true</enabled>`가 있을 때만 켜진 것으로 표시합니다. JVM 옵션은 `server-start`의 인자와 `bin/setDomainEnv.sh`의 해당 줄을 텍스트로 보여주며 실행 시점의 최종 값은 아닙니다.
@@ -130,6 +132,7 @@ java -jar wcs.jar -t wls9 -sd /u01/domains/mydomain -p 12345
 | `-t`, `--type` | 제품 종류 (위 표, 기본 `httpd`) |
 | `-f`, `--filename` | 설정 파일 경로 (httpd, nginx, tomcat, jus7, webtob5, wls12) |
 | `-sd`, `--serverdirectory` | 서버, 도메인, 프로파일 디렉터리 |
+| `-env`, `--envfile` | httpd의 `${변수}` 값을 정하는 시작 스크립트 파일(`env.sh`, `envvars`). 없으면 자동으로 찾습니다 |
 | `-p`, `--pid` | 프로세스 ID. JVM 옵션, 메모리, APM 정보를 추가로 읽습니다 |
 | `-o`, `--output` | 콘솔에 출력 (기본 동작과 같아 생략해도 됩니다) |
 | `-twk`, `--tablewidthkey` / `-twv`, `--tablewidthvalue` | 표의 키 칸, 값 칸 너비 (기본 40, 70) |
@@ -182,7 +185,7 @@ WebLogic 9 도메인 하나를 읽은 결과의 일부입니다.
 
 ## 제한 사항
 
-- 설정 파일 기준입니다. 실행 중에 바뀐 값이나 환경 변수, 시작 스크립트로 넘긴 최종 값은 알 수 없습니다(`-p`로 프로세스 정보 일부만 읽습니다).
+- 설정 파일 기준입니다. 실행 중에 바뀐 값이나 시작 스크립트로 넘긴 최종 값은 알 수 없습니다(`-p`로 프로세스 정보 일부만 읽습니다). httpd의 `${변수}`는 시작 스크립트의 단순한 대입만 읽습니다.
 - 보안 점검 도구가 아닙니다. Check 표는 참고용이고 점검 기준 전체를 다루지 않습니다.
 - 새로 추가한 제품은 실제 서버의 설정 파일로 확인하지 못했습니다. 아래 검증 범위를 참고하세요.
 - 결과는 콘솔 표로 출력하며 JSON 출력은 지원하지 않습니다.
@@ -192,7 +195,7 @@ WebLogic 9 도메인 하나를 읽은 결과의 일부입니다.
 ### 검증 범위
 
 - 샘플 설정 파일을 실제 Java 5에서 실행해 확인한 제품: httpd 2.4, nginx, tomcat 9와 10.1, jus7(8), webtob5, wls9, wls12(14), wsp85.
-- nginx는 공식 Docker 이미지(nginx 1.27)와 Ubuntu 24.04 패키지의 기본 설정 파일과 `nginx -T` 출력, 그리고 nginx 1.27의 `nginx -t`를 통과한 테스트 설정으로 확인했습니다. Apache 요약 표는 공식 httpd 2.4 이미지와 Ubuntu 24.04 apache2 패키지의 기본 설정, 그리고 Ubuntu apache2와 mod_jk의 `apache2 -t`를 통과한 테스트 설정으로 확인했습니다. 운영 중인 서버의 설정 파일로는 확인하지 못했습니다.
+- nginx는 공식 Docker 이미지(nginx 1.27)와 Ubuntu 24.04 패키지의 기본 설정 파일과 `nginx -T` 출력, 그리고 nginx 1.27의 `nginx -t`를 통과한 테스트 설정으로 확인했습니다. Apache 요약 표는 공식 httpd 2.4 이미지와 Ubuntu 24.04 apache2 패키지의 기본 설정, 그리고 Ubuntu apache2와 mod_jk의 `apache2 -t`를 통과한 테스트 설정(LENA 형식의 `env.sh`를 읽어 실행한 설정 포함)으로 확인했습니다. 시작 스크립트 변수는 Ubuntu 24.04의 `/etc/apache2/envvars`로도 확인했습니다. 운영 중인 서버의 설정 파일로는 확인하지 못했습니다.
 - 실제 설치한 서버의 설정 파일로 확인한 제품: WebLogic 8.1.6(`wls8`), 9.2.3(`wls9`), 10.3.6(`wls9`, `wls12`), WebSphere 8.5.5.31과 9.0.5.29(`wsp85`, 서버 디렉터리는 `wsp6`). 모두 설치 직후의 기본 도메인과 프로파일이라 클러스터, 데이터소스 같은 구성은 거의 없습니다.
 - Apache 2.4, Tomcat 9와 10, JEUS 7과 8, WebtoB 5, WebLogic 12와 14, WebSphere 8.5는 문서와 웹 자료를 바탕으로 작성한 샘플로 검증했으며, 실제 서버 설정 파일로는 검증하지 않았습니다. JEUS 7과 8, WebtoB 5, WebSphere 8.5는 공식 문서 본문과의 대조도 수행하지 못했습니다. 실제 파일의 요소 이름이나 구조가 다르면 값이 `(X) N/A`로 표시되거나 누락될 수 있습니다. 새 파서는 각 요소를 선택 사항으로 처리합니다.
 - jus6, wsp6, ipl6, ipl7은 직접 만든 샘플로도 확인했습니다(한 줄 XML, 작은따옴표, XML 접두어 같은 형식 차이 포함). jus6, ipl6, ipl7은 실제 서버의 설정 파일로는 확인하지 못했습니다. java_process는 확인하지 않았습니다.
