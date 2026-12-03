@@ -4,6 +4,19 @@
 
 wcs는 WAS Configuration Scanner입니다. Apache httpd 전용이던 acval에서 확장되어 나왔고, httpd와 Tomcat, JEUS, WebtoB, WebLogic, WebSphere, iPlanet 설정을 분석합니다.
 
+## v0.7.6 (2026-12-03)
+
+실제 JEUS 7 서버에서 실행한 결과로 찾은 표시 문제를 고쳤습니다.
+
+### Fixed
+- JEUS 7, 8: `domain.xml`에 `<name>`이 없으면 도메인 이름이 `(X) N/A`로 나오던 문제. 이제 도메인 디렉터리 이름을 `jeus_domain (directory name)`처럼 표시합니다.
+- JEUS 7, 8: 웹 리스너가 참조하는 서버 리스너에 `listen-address`가 없으면 주소가 `(X) N/A`로 나오던 문제. JEUS는 이때 모든 주소에서 받으므로 `(default) 0.0.0.0`으로 표시합니다.
+- JEUS 7, 8: `vendor`, `server-name`, `port-number`, `database-name`으로 적은 데이터소스의 주소가 `others 10.0.0.1:3306/db`처럼 vendor 값이 앞에 붙어 나오던 문제. 이제 `10.0.0.1:3306/db (vendor others)`로 표시합니다.
+
+### Tested
+- 로컬 JVM에서 `tests/audit_parsers.py` 77건과 `tests/verify.py` 16개 통과(실제 JEUS 7 domain.xml 구조 검증 추가)
+- 실제 Java 5(Sun JRE 1.5.0_14)에서 `tests/java5/verify.sh` 통과
+
 ## v0.7.5 (2026-12-02)
 
 실제로 설치한 WebLogic 8.1, 9.2, 10.3.6과 WebSphere 8.5.5, 9.0.5의 설정 파일로 테스트하면서 찾은 WebLogic 9 분석기(`-t wls9`)의 문제를 고쳤습니다.

@@ -1,6 +1,6 @@
 # wcs
 
-WAS Configuration Scanner (v0.7.5)
+WAS Configuration Scanner (v0.7.6)
 
 WAS와 웹 서버의 설정 파일을 읽어 호스트, JVM 옵션, 포트, 스레드, 데이터소스, 애플리케이션 구성을 표로 보여주는 도구입니다. Apache HTTP Server 설정을 분석하는 acval에서 확장되었습니다.
 
