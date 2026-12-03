@@ -4,6 +4,27 @@
 
 wcs는 WAS Configuration Scanner입니다. Apache httpd 전용이던 acval에서 확장되어 나왔고, httpd와 Tomcat, JEUS, WebtoB, WebLogic, WebSphere, iPlanet 설정을 분석합니다.
 
+## v0.7.9 (2026-12-03)
+
+실제 운영 중인 nginx 서버 두 곳(certbot을 쓰는 여러 사이트 구성)에서 돌려 본 결과로 nginx 분석을 보강했습니다.
+
+### Added
+- nginx Security header 표: 서버마다 실제로 적용되는 `add_header`(server에 없으면 http 값)의 HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy
+- nginx Check: HSTS 헤더가 없는 SSL 서버(리다이렉트만 하는 서버 제외), 자체 `add_header`가 있어 서버의 보안 헤더를 물려받지 못하는 location
+- nginx Location 표: `deny`(예: `deny all`)와 `internal`, server 안의 `if` 블록에 있는 `return`(certbot의 80 포트 리다이렉트)
+- nginx: 실패한 `nginx -T` 출력(권한 부족 등)을 주면 `[emerg]` 원인과 `sudo nginx -T` 실행 방법을 알려주고 종료 코드 `1`로 끝납니다.
+
+### Changed
+- nginx: 서버를 `이름:포트`(예: `example.com:443`)로 표시해 같은 이름의 80, 443 서버를 구분합니다.
+- nginx: `files read`는 서로 다른 파일 수를 셉니다. 여러 서버가 include한 스니펫은 `13 (25 reads, ...)`처럼 읽은 횟수를 함께 표시합니다.
+- nginx HTTP 표: `ssl_protocols`를 실제로 쓰는 SSL 서버 수를 함께 표시합니다(예: `not used, every ssl server sets its own`).
+- README의 `nginx -T` 예시를 `sudo nginx -T`로 고쳤습니다.
+
+### Tested
+- 운영 중인 nginx 서버 두 곳의 `sudo nginx -T` 출력과 설정 파일
+- 로컬 JVM에서 `tests/audit_parsers.py` 77건과 `tests/verify.py` 23개 통과(헤더, 리다이렉트, 실패한 -T 출력 검증 추가)
+- 실제 Java 5(Sun JRE 1.5.0_14)에서 `tests/java5/verify.sh` 통과
+
 ## v0.7.8 (2026-12-03)
 
 Apache 요약 표와 nginx `-T` 출력 입력을 추가하고, 실제 nginx 서버에서 돌려 본 결과로 TLS 판단을 고쳤습니다.
