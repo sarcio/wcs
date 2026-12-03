@@ -4,6 +4,24 @@
 
 wcs는 WAS Configuration Scanner입니다. Apache httpd 전용이던 acval에서 확장되어 나왔고, httpd와 Tomcat, JEUS, WebtoB, WebLogic, WebSphere, iPlanet 설정을 분석합니다.
 
+## v0.7.12 (2026-12-03)
+
+Tomcat 설치본(`CATALINA_HOME`) 하나를 여러 인스턴스(`CATALINA_BASE`)가 함께 쓰는 구성을 지원합니다.
+
+### Added
+- `-home`, `--homedirectory` 옵션: `CATALINA_BASE`(`-sd`)와 다른 `CATALINA_HOME`을 지정합니다.
+- Tomcat: `-home`이 없으면 `CATALINA_BASE` 자체(`lib/catalina.jar`가 있으면), `CATALINA_BASE/bin`의 스크립트에 적힌 `CATALINA_HOME=`(인스턴스 시작 스크립트), 실행한 셸의 환경 변수 순서로 `CATALINA_HOME`을 찾습니다.
+- Tomcat Version / JVM 표: `CATALINA_BASE`, `CATALINA_HOME`(어디서 찾았는지 함께) 행
+
+### Changed
+- Tomcat: 버전을 `CATALINA_HOME/lib/catalina.jar`에서 읽습니다. 읽지 못하면 행을 빼지 않고 이유(`no lib/catalina.jar in CATALINA_BASE, give CATALINA_HOME with -home` 등)를 표시합니다.
+- Tomcat: `CATALINA_BASE/bin/setenv.sh`가 없으면 Tomcat처럼 `CATALINA_HOME/bin/setenv.sh`를 읽습니다.
+
+### Tested
+- 공식 Docker 이미지 `tomcat:9.0-jre17`(9.0.124)에서 `/usr/local/tomcat`을 공유하는 인스턴스를 만들어 `-home`, 인스턴스 시작 스크립트, 환경 변수, 찾지 못한 경우, 설치본 자체를 확인
+- 로컬 JVM에서 `tests/audit_parsers.py` 77건과 `tests/verify.py` 28개 통과(공유 설치본 검증 추가)
+- 실제 Java 5(Sun JRE 1.5.0_14)에서 `tests/java5/verify.sh` 통과
+
 ## v0.7.11 (2026-12-03)
 
 외부 검토에서 재현된 Tomcat 세 건과 nginx 한 건을 고쳤습니다.
