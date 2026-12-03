@@ -4,6 +4,25 @@
 
 wcs는 WAS Configuration Scanner입니다. Apache httpd 전용이던 acval에서 확장되어 나왔고, httpd와 Tomcat, JEUS, WebtoB, WebLogic, WebSphere, iPlanet 설정을 분석합니다.
 
+## v0.7.8 (2026-12-03)
+
+Apache 요약 표와 nginx `-T` 출력 입력을 추가하고, 실제 nginx 서버에서 돌려 본 결과로 TLS 판단을 고쳤습니다.
+
+### Added
+- Apache: 지시자 목록 뒤에 요약 표를 보여줍니다. Listen(어느 `IfModule` 안인지 포함), VirtualHost(ServerName, ServerAlias, DocumentRoot, SSL 인증서, 적용되는 SSLProtocol), Log, WAS connection.
+- Apache WAS connection 표: `ProxyPass`(`<Location>` 안의 형식 포함), `BalancerMember`, `JkMount`, `RewriteRule [P]`, `JkMountFile`(uriworkermap.properties)의 매핑. `JkWorkersFile`(기본 `conf/workers.properties`)을 읽어 JK worker 표(type, host:port, balance_workers)를 만듭니다.
+- Apache Check 표: workers 파일에 없는 worker를 쓰는 `JkMount`, `BalancerMember`가 없는 `balancer://`
+- nginx: `nginx -T` 출력 파일을 `-f`로 받습니다. 자동으로 알아보고, `include`를 디스크 대신 출력 안의 파일에서 찾습니다.
+
+### Changed
+- nginx: Server 표에 서버마다 적용되는 `ssl_protocols`와 그 출처(server, http, 기본값)를 표시합니다. 오래된 프로토콜 경고는 SSL로 받는 서버 기준으로 판단해, server 블록에서 덮어쓴 경우(예: certbot의 `options-ssl-nginx.conf`) http 값으로 경고하지 않습니다.
+
+### Tested
+- Apache 요약 표: 공식 httpd 2.4 이미지와 Ubuntu 24.04 apache2 패키지의 기본 설정, Ubuntu apache2와 mod_jk의 `apache2 -t`를 통과한 테스트 설정(`tests/data/httpd-was`)
+- nginx -T: nginx 1.27과 Ubuntu 24.04 nginx의 실제 `nginx -T` 출력. 같은 설정을 디렉터리로 읽은 결과와 표가 같은지 확인했습니다.
+- 로컬 JVM에서 `tests/audit_parsers.py` 77건과 `tests/verify.py` 21개 통과
+- 실제 Java 5(Sun JRE 1.5.0_14)에서 `tests/java5/verify.sh` 통과
+
 ## v0.7.7 (2026-12-03)
 
 nginx 설정 분석을 추가했습니다.
