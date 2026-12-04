@@ -4,6 +4,27 @@
 
 wcs는 WAS Configuration Scanner입니다. Apache httpd 전용이던 acval에서 확장되어 나왔고, httpd와 Tomcat, JEUS, WebtoB, WebLogic, WebSphere, iPlanet 설정을 분석합니다.
 
+## v0.7.17 (2026-12-04)
+
+mod_jk 로드밸런서의 분배, 세션 고정, 장애 전환, 재시도, 복구 규칙을 workers.properties에서 풀어 설명합니다. 여러 줄로 나눠 쓴 `balance_workers`를 마지막 줄만 읽던 문제도 고쳤습니다.
+
+### Added
+- JK load balancing 표(lb worker마다): 멤버의 host:port, route(Tomcat `jvmRoute`와 같아야 하는 값), lbfactor와 실제 분배 비율, 상태(활성, disabled는 기존 세션만, stopped는 요청 없음, distance가 높으면 대기), domain(route의 `.` 앞부분 포함), redirect
+- JK behavior 표: 분배 방식(method), 세션 고정, 세션의 서버가 죽었을 때(`sticky_session_force`), 대기 서버, 재시도(한 요청이 Tomcat에 최대 몇 번 보내지는지), 장애 서버의 복구 시점(`recover_time`과 60초 주기 점검), `fail_on_status`, 서버가 내려갔을 때 기다리는 시간(`socket_connect_timeout` x 멤버 재시도), CPing(`ping_mode`), 응답 지연(`reply_timeout`), 유휴 연결(`connection_pool_timeout`)을 설정값과 함께 문장으로 보여줍니다. 파일에 없는 값은 `(default)`로 표시하며 기본값은 mod_jk 1.2.44 이후 기준입니다.
+- Check 항목: `sticky_session_force=true`(서버 장애 시 그 세션 요청은 오류), `socket_connect_timeout` 없음(서버 장애 직후 요청이 OS 연결 타임아웃까지 대기), 활성 멤버가 하나뿐, `max_reply_timeouts` 없는 `reply_timeout`, 같은 route를 쓰는 멤버, 멤버가 아닌 redirect, 정의되지 않은 멤버
+- `-d`를 붙이면 계산한 최종 값을 mod_jk status worker와 같은 형식(`jk effective worker.X.Y=값`)으로 출력합니다.
+
+### Fixed
+- `worker.lb.balance_workers`와 `worker.list`를 여러 줄에 나눠 쓰면 마지막 줄만 읽던 문제. mod_jk처럼 값을 이어 붙입니다(LENA처럼 멤버를 한 줄에 하나씩 쓰는 설정에서 멤버가 하나만 보였습니다).
+- `worker.X.reference=worker.template`으로 물려받은 type, host, port를 `(default)`로 표시하던 문제
+
+### Tested
+- 실제 mod_jk 1.2.49(Ubuntu 24.04, Docker)의 status worker가 보여주는 최종 값과 비교(`tests/jk_oracle.py`): 상속, 여러 줄 멤버, 기본값, activation D와 S, route에서 정해지는 domain, `ping_mode=A`일 때 connect와 prepost timeout을 포함해 118개 값이 모두 일치
+- Tomcat 두 대(jvmRoute a, b)와 mod_jk 1.2.49로 실제 동작 확인(`tests/jk_runtime.py`): 세션 고정, disabled 멤버(기존 세션만 처리), 장애 전환(세션은 새로 시작), `sticky_session_force=true`의 오류 응답, `recover_time=30`의 복구(60.0초, 예상 30~90초)
+- 실측으로 알게 된 내용을 표에 반영: `sticky_session_force=true`의 응답은 문서의 500이 아니라 503이고, `socket_connect_timeout`이 없으면 Tomcat 호스트가 내려간 직후 첫 요청이 74.5초 기다린 뒤 넘어갔으며, 2000ms로 두면 4.1초(2000ms x 멤버 재시도 2회)였습니다.
+- 로컬 JVM에서 `tests/audit_parsers.py` 77건과 `tests/verify.py` 34개 통과
+- 실제 Java 5(Sun JRE 1.5.0_14)에서 `tests/java5/verify.sh` 통과(JK 표 추가)
+
 ## v0.7.16 (2026-12-04)
 
 표 칸이 길면 `...`로 잘리던 것을 다음 줄로 이어 쓰고, 시작 스크립트가 명령으로 정하는 변수의 경고를 바로잡았습니다.

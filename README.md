@@ -1,6 +1,6 @@
 # wcs
 
-WAS Configuration Scanner (v0.7.16)
+WAS Configuration Scanner (v0.7.17)
 
 WAS와 웹 서버의 설정 파일을 읽어 호스트, JVM 옵션, 포트, 스레드, 데이터소스, 애플리케이션 구성을 표로 보여주는 도구입니다. Apache HTTP Server 설정을 분석하는 acval에서 확장되었습니다.
 
@@ -30,6 +30,7 @@ WAS와 웹 서버의 설정 파일을 읽어 호스트, JVM 옵션, 포트, 스�
 
 - Apache HTTP Server, nginx, Tomcat, JEUS, WebtoB, WebLogic, WebSphere, iPlanet의 설정을 분석합니다.
 - 포트, 스레드 풀, 데이터소스, 애플리케이션 구성을 콘솔 표로 출력합니다.
+- httpd의 mod_jk 로드밸런서는 분배 비율, 세션 고정, 장애 전환, 재시도, 복구 규칙을 설정값과 함께 문장으로 풀어 보여줍니다.
 - nginx는 `-url`로 요청 URL이 가는 server와 location, 결과를 보여주고, `-diff`로 설정을 바꾸기 전후에 결과가 달라지는 URL을 찾습니다.
 - `-p`로 지정한 프로세스의 JVM 옵션과 APM 도구 정보를 읽습니다.
 - 일부 제품은 기본값을 `(default)`로 구분하고, 확인이 필요한 설정을 Check 표에 표시합니다.
@@ -123,7 +124,7 @@ java -jar wcs.jar -t wls9 -sd /u01/domains/mydomain -p 12345
 
 - **Apache 2.4**: `Include`, `IncludeOptional`은 와일드카드와 디렉터리를 펼치고, 상대 경로는 `ServerRoot`를 기준으로 찾습니다. `httpd.conf`가 `ServerRoot` 밖에 있으면(다른 서버에서 복사한 파일) `httpd.conf`가 있는 폴더와 그 상위 폴더에서 먼저 찾습니다. 이때 절대 경로라도 그 경로에 파일이 없고 원래 `ServerRoot`로 시작하면(`Include /etc/httpd/conf.d/*.conf`) 복사본 폴더에서 찾습니다. 지시자와 값은 공백이나 탭으로 구분하고, 섹션은 깊이에 상관없이 읽어 3단계보다 깊은 섹션은 두 번째 부모 열에 이어 붙입니다. 분석하지 못한 줄이 있으면 나머지를 읽은 뒤 종료 코드 `1`로 끝납니다. `${NAME}`은 파일의 `Define`, 시작 스크립트의 변수, 실행한 셸의 환경 변수 순서로 찾아 치환하고, 어디에도 없으면 그대로 두고 경고합니다. `Include`는 Apache처럼 그 자리에서 읽으므로, include된 파일의 `Define`은 그 아래 줄부터 적용됩니다. 서로를 include하는 경우는 한 번만 읽습니다. `<If>`, `<IfDefine>` 같은 조건 구역은 평가하지 않고 안의 지시자를 그대로 보여줍니다.
 - **Apache 시작 스크립트 변수**: LENA처럼 `Include ${INSTALL_PATH}/conf/extra/httpd-ssl.conf`, `Listen ${SERVICE_PORT}`의 값을 시작 스크립트가 정하는 경우, `httpd.conf` 폴더의 상위 폴더에 있는 `env.sh`(LENA, 이어서 `bin/customenv.sh`), 같은 폴더의 `env.sh`나 `envvars`(Debian, Ubuntu), 상위 폴더의 `bin/envvars`(Apache 빌드) 중 처음 찾은 파일을 읽습니다. 다른 파일이면 `-env`로 지정합니다. `export NAME=값`, `${X}`, `${X:-기본값}`, 따옴표, `` `expr ${A} + N` ``을 처리하고, `cd ...; pwd`, `` `hostname` `` 같은 명령이나 `if` 블록 안의 값은 실행하거나 짐작하지 않고 그대로 두며, 대입한 파일과 줄을 `value not known` 경고로 알려줍니다. 어디에도 대입이 없는 변수는 `not defined`로 알려줍니다. 다른 서버에서 복사한 설정이면 이 PC에 없는 절대 경로(`/engn/servers/WEB_8080/conf/extra/*.conf`)를 경로 뒷부분(`extra/*.conf`)으로 복사본 폴더에서 찾습니다.
-- **Apache 요약 표**: 지시자 목록 뒤에 Listen(어느 `IfModule` 안인지 포함), VirtualHost(ServerName, ServerAlias, DocumentRoot, SSL 인증서, 적용되는 SSLProtocol), Log, WAS connection 표를 보여줍니다. WAS connection 표는 `ProxyPass`(`<Location>` 안의 형식 포함), `BalancerMember`, `JkMount`, `RewriteRule [P]`와 `JkMountFile`(uriworkermap.properties)의 매핑을 모으고, `JkWorkersFile`(기본 `conf/workers.properties`)을 읽어 JK worker 표(type, host:port, balance_workers)를 만듭니다. Check 표는 workers 파일에 없는 worker를 쓰는 `JkMount`와 `BalancerMember`가 없는 `balancer://`를 알려줍니다.
+- **Apache 요약 표**: 지시자 목록 뒤에 Listen(어느 `IfModule` 안인지 포함), VirtualHost(ServerName, ServerAlias, DocumentRoot, SSL 인증서, 적용되는 SSLProtocol), Log, WAS connection 표를 보여줍니다. WAS connection 표는 `ProxyPass`(`<Location>` 안의 형식 포함), `BalancerMember`, `JkMount`, `RewriteRule [P]`와 `JkMountFile`(uriworkermap.properties)의 매핑을 모으고, `JkWorkersFile`(기본 `conf/workers.properties`)을 읽어 JK worker 표(type, host:port, balance_workers)를 만듭니다. 여러 줄로 나눠 쓴 `balance_workers`, `worker.list`는 mod_jk처럼 이어 붙이고, `reference`로 물려받은 값도 반영합니다. `worker.list`의 lb worker마다 JK load balancing 표(멤버, route, 분배 비율, 상태)와 JK behavior 표(분배 방식, 세션 고정, 세션의 서버가 죽었을 때, 재시도 횟수, 복구 시점, 서버가 내려갔을 때 기다리는 시간, CPing, 응답 지연, 유휴 연결)를 보여줍니다. 기본값은 mod_jk 1.2.44 이후 기준이며, 실제 mod_jk 1.2.49의 status worker와 Tomcat 두 대로 장애 전환, 복구를 확인했습니다. Check 표는 workers 파일에 없는 worker를 쓰는 `JkMount`, `BalancerMember`가 없는 `balancer://`, 그리고 `sticky_session_force=true`, `socket_connect_timeout` 없음(서버가 내려간 직후 요청이 약 75초 기다림), 활성 멤버 하나뿐, `max_reply_timeouts` 없는 `reply_timeout`, 같은 route, 멤버가 아닌 redirect를 알려줍니다.
 - **Tomcat**: `server.xml`의 Connector(스레드, acceptCount, TLS, AJP), Executor, Resource(데이터소스), Host, Valve, Context를 보여주고, 기본값을 쓰는 항목은 `(default)`로 표시합니다. `-sd`를 주면 `conf/context.xml`과 `server.xml`에 선언된 Engine과 Host의 `conf/ENGINE/HOST/*.xml`(Host에 `xmlBase`가 있으면 그 폴더)의 Resource, `bin/setenv.sh`의 `JAVA_OPTS`, `lib/catalina.jar`의 버전도 읽습니다. Tomcat이 읽지 않는 폴더(예: 백업으로 둔 `conf/unused/`)는 읽지 않습니다. 버전이 들어 있는 `lib/catalina.jar`는 `CATALINA_HOME`에서 읽습니다. `CATALINA_HOME`은 `-home`, `CATALINA_BASE` 자체(jar가 있으면), `CATALINA_BASE/bin`의 스크립트에 적힌 `CATALINA_HOME=`, 실행한 셸의 환경 변수 순서로 찾고, 어디서 찾았는지 함께 표시합니다. 찾지 못하면 Version 행에 이유를 표시합니다. `setenv.sh`는 Tomcat처럼 `CATALINA_BASE/bin`에 없으면 `CATALINA_HOME/bin`에서 읽습니다. Resource 표의 `defined in` 열이 정의된 파일을 알려줍니다. TLS 열은 `SSLEnabled="true"`일 때만 `on`이고, `scheme`과 `secure`는 extra 열에 적힌 값 그대로(`scheme=https secure=true`) 보여줍니다. Server의 `shutdown` 명령은 종료 포트의 비밀번호 역할을 하므로 기본값(`SHUTDOWN`)인지만 표시하고, 직접 정한 값은 `(custom, hidden)`으로 가립니다. 요약 표 외에 파일에 명시한 값만 모은 Connector settings(포트별 `keepAliveTimeout`, `maxPostSize`, `maxHttpHeaderSize`, `maxHeaderCount`, `proxyName`, `proxyPort` 등 13개), Executor settings(이름별 `maxQueueSize`, `maxIdleTime`, `threadPriority` 등 6개), Host settings(이름별 `deployOnStartup`, `deployIgnore`, `xmlBase` 등 7개) 표를 보여줍니다. 지정하지 않은 항목은 나오지 않습니다.
 - **WebLogic 12, 14**: `config.xml`에는 기본값이 적혀 있지 않아 값이 없으면 `(default)`로 표시합니다. 동적 클러스터의 서버는 `config.xml`에 개별로 나오지 않아 클러스터 줄에 크기와 최대 개수, 템플릿, 접두어로 보여줍니다. 서버의 네트워크 채널과 공유 라이브러리도 표로 보여줍니다. SSL은 `<ssl>`에 `<enabled>true</enabled>`가 있을 때만 켜진 것으로 표시합니다. JVM 옵션은 `server-start`의 인자와 `bin/setDomainEnv.sh`의 해당 줄을 텍스트로 보여주며 실행 시점의 최종 값은 아닙니다.
 - **WebSphere 8.5**: `variables.xml`의 `${변수}`를 서버, 노드, 셀 순서로 치환합니다. 데이터소스 사용자는 `security.xml`의 별칭에서 찾습니다. 데이터소스는 셀, 클러스터, 노드, 서버 범위의 `resources.xml`을 모두 읽고, 노드의 호스트 이름은 `serverindex.xml`에서 읽습니다.
@@ -164,7 +165,7 @@ java -jar wcs.jar -t wls9 -sd /u01/domains/mydomain -p 12345
 - Configuration: 서버(주소, 포트, 클러스터), 로그, 스레드 풀, 데이터소스, 애플리케이션 등 제품별 설정
 - 이슈: 확인이 필요한 항목 (예: 데이터소스 비밀번호를 설정 파일에서 확인할 수 없음)
 
-httpd는 `httpd.conf`의 지시자(`ServerRoot`, `Listen`, `ServerName`, `IfModule`, `VirtualHost` 등)를 파일별 표로 보여주고, 그 뒤에 Listen, VirtualHost, Log, WAS connection, JK worker 요약 표를 보여줍니다.
+httpd는 `httpd.conf`의 지시자(`ServerRoot`, `Listen`, `ServerName`, `IfModule`, `VirtualHost` 등)를 파일별 표로 보여주고, 그 뒤에 Listen, VirtualHost, Log, WAS connection, JK worker, JK load balancing, JK behavior 요약 표를 보여줍니다.
 
 ### 출력 예
 
