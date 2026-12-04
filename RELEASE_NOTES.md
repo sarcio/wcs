@@ -4,6 +4,19 @@
 
 wcs는 WAS Configuration Scanner입니다. Apache httpd 전용이던 acval에서 확장되어 나왔고, httpd와 Tomcat, JEUS, WebtoB, WebLogic, WebSphere, iPlanet 설정을 분석합니다.
 
+## v0.7.16 (2026-12-04)
+
+표 칸이 길면 `...`로 잘리던 것을 다음 줄로 이어 쓰고, 시작 스크립트가 명령으로 정하는 변수의 경고를 바로잡았습니다.
+
+### Fixed
+- 100자가 넘는 표 칸(예: httpd Log 표의 `ErrorLog "|.../rotatelogs -l .../error_${INST_NAME}_%Y%m%d.log 86400"`)을 `...`로 잘라 끝부분이 보이지 않던 문제를 고쳤습니다. 같은 행의 다음 줄에 이어 쓰며, 공백이나 `/`, `,` 뒤에서 나눕니다. 모든 제품의 표에 적용됩니다.
+- LENA `env.sh`의 `export INST_NAME=${LENA_NAME}_`hostname``처럼 명령으로 값을 정하는 변수를 "not defined"로 표시하고 `-env FILE`을 안내하던 문제를 고쳤습니다. 이제 `value not known : ${INST_NAME} (set by a command or another unknown value in env.sh:24, left as written)`처럼 대입한 파일과 줄을 보여줍니다. 명령은 실행하지 않습니다(다른 서버에서 복사한 설정이면 분석하는 PC의 값이 들어가기 때문입니다). 어디에도 대입이 없는 변수만 `not defined`로 표시합니다.
+
+### Tested
+- 로컬 JVM에서 `tests/audit_parsers.py` 77건과 `tests/verify.py` 33개 통과(LENA 형식 샘플에 `INST_NAME=${SERVER_ID}_`hostname``과 rotatelogs 파이프 `ErrorLog` 추가)
+- 바꾼 샘플이 Ubuntu 24.04 apache2와 mod_jk의 `apache2 -t`를 `env.sh`를 읽은 뒤 통과하는 것을 확인
+- 실제 Java 5(Sun JRE 1.5.0_14)에서 `tests/java5/verify.sh` 통과
+
 ## v0.7.15 (2026-12-04)
 
 nginx에서 URL이 어느 server와 location으로 가는지 보여주고, 설정을 바꾸기 전후로 결과가 달라지는 URL을 찾아줍니다.
