@@ -4,6 +4,24 @@
 
 wcs는 WAS Configuration Scanner입니다. Apache httpd 전용이던 acval에서 확장되어 나왔고, httpd와 Tomcat, JEUS, WebtoB, WebLogic, WebSphere, iPlanet 설정을 분석합니다.
 
+## v0.7.15 (2026-12-04)
+
+nginx에서 URL이 어느 server와 location으로 가는지 보여주고, 설정을 바꾸기 전후로 결과가 달라지는 URL을 찾아줍니다.
+
+### Added
+- `-url URL`(nginx): 요청 URL이 가는 server 블록, location, 결과(`proxy_pass`와 upstream 서버, `return`, 정적 파일과 root, 301 리다이렉트)와 그렇게 정한 설정 줄(`app.conf:19`)을 Request routing 표로 보여줍니다. 여러 번 줄 수 있고, `/path`만 주면 80 포트의 기본 server로 봅니다.
+- `-diff 파일이나 폴더`(nginx): `-f`나 `-sd`로 준 설정을 변경 전, `-diff`로 준 설정을 변경 후로 보고, 결과가 달라지는 URL을 Routing changes 표로 보여줍니다. 비교할 URL은 두 설정의 location 경로와 그 주변 경로(`/pay/`에서 `/pay`, `/pay/`, `/pay/x`), 추정한 뒤 실제로 맞는지 확인한 정규식 경로, 포트별 server_name(와일드카드 이름의 예와 어느 이름에도 맞지 않는 호스트)으로 만들고, `-url`로 준 URL도 함께 비교합니다. 같은 이유로 바뀐 URL은 가장 짧은 URL 하나와 개수로 묶습니다. `-d`를 붙이면 비교한 모든 URL을 보여줍니다.
+- 판정은 nginx의 규칙을 따릅니다. server는 포트, 정확한 이름, 가장 긴 앞 와일드카드(`*.example.com`, `.example.com`), 가장 긴 뒤 와일드카드(`mail.*`), 설정 순서상 첫 정규식, `default_server`, 포트의 첫 server 순서입니다. location은 `=`, 가장 긴 접두사와 그 안의 중첩 location, `^~`, 설정 순서상 첫 정규식 순서이고, `proxy_pass` 같은 `*_pass`가 있는 `/pay/` location은 `/pay` 요청을 `/pay/`로 301 리다이렉트합니다. 경로의 `%XX`, `//`, `.`, `..`는 nginx처럼 정리합니다.
+
+### Limitations
+- `rewrite`, `if`, `try_files`, `error_page`는 따라가지 않고 결과에 "not followed"로 표시합니다. `listen`의 IP 주소는 비교하지 않고 포트만 봅니다.
+- 경로를 추정하지 못한 정규식 location과 정규식 server_name은 `-diff`의 자동 URL에 들어가지 않습니다. 필요하면 `-url`로 더합니다.
+
+### Tested
+- 실제 nginx 1.27(Docker)과 비교(`tests/nginx_route_oracle.py`): `-url` 요청 42개의 server, location, 301 여부가 모두 일치했고, `-diff`가 만든 URL 100개를 변경 전후 설정의 nginx에 각각 보내 200개 응답이 모두 일치했습니다.
+- 로컬 JVM에서 `tests/audit_parsers.py` 77건과 `tests/verify.py` 33개 통과
+- 실제 Java 5(Sun JRE 1.5.0_14)에서 `tests/java5/verify.sh` 통과(`-url`, `-diff` 추가)
+
 ## v0.7.14 (2026-12-03)
 
 Tomcat `server.xml`에 명시한 설정 26개를 포트와 이름별로 보여주고, 서버 사양(`-t host`)과 프로세스 상태(`-p`) 조회를 추가했습니다.
