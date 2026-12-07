@@ -2,6 +2,8 @@
 
 WAS Configuration Scanner (v0.7.18)
 
+> **마지막 버전 안내:** v0.7.18이 wcs의 마지막 버전입니다. 앞으로 wcs는 [appscan](https://github.com/sarcio/appscan)과 하나로 통합되어 `appscan.jar`로 제공됩니다(appscan v0.6.18부터). 옵션과 결과는 같으므로 `java -jar wcs.jar ...` 대신 `java -jar appscan.jar wcs ...`로 실행하면 됩니다. 이 기능은 지금처럼 Java 5 이상에서 동작합니다(같은 jar의 애플리케이션 분석은 Java 7 이상 필요). 사용법은 [appscan README](https://github.com/sarcio/appscan)에 있습니다.
+
 WAS와 웹 서버의 설정 파일을 읽어 호스트, JVM 옵션, 포트, 스레드, 데이터소스, 애플리케이션 구성을 표로 보여주는 도구입니다. Apache HTTP Server 설정을 분석하는 acval에서 확장되었습니다.
 
 이 저장소는 배포 파일(`wcs.jar`)과 사용 문서를 제공합니다.
