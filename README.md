@@ -1,6 +1,6 @@
 # wcs
 
-WAS Configuration Scanner (v0.7.17)
+WAS Configuration Scanner (v0.7.18)
 
 WAS와 웹 서버의 설정 파일을 읽어 호스트, JVM 옵션, 포트, 스레드, 데이터소스, 애플리케이션 구성을 표로 보여주는 도구입니다. Apache HTTP Server 설정을 분석하는 acval에서 확장되었습니다.
 
@@ -49,7 +49,7 @@ WAS와 웹 서버의 설정 파일을 읽어 호스트, JVM 옵션, 포트, 스�
 | `httpd` | Apache HTTP Server 2.2, 2.4 | `-f httpd.conf 경로` | `httpd.conf`와 `Include`, `IncludeOptional` 파일 |
 | `tomcat` | Apache Tomcat 7 ~ 10.1 | `-sd CATALINA_BASE` 또는 `-f server.xml 경로`, 설치본이 따로 있으면 `-home CATALINA_HOME` | `conf/server.xml`, `bin/setenv.sh`, `lib/catalina.jar`(버전) |
 | `jus7`, `jus8` (`jeus7`, `jeus8`) | TmaxSoft JEUS 7, 8 | `-sd` 도메인 디렉터리 또는 `-f domain.xml` | `config/domain.xml` |
-| `jus6` (`jeus6`) | TmaxSoft JEUS 6 | `-sd` 도메인 디렉터리 | `JEUSMain.xml`, `WEBMain.xml` |
+| `jus6` (`jeus6`) | TmaxSoft JEUS 5, 6 | `-sd` 노드 디렉터리(`JEUS_HOME/config/노드 이름`) | `JEUSMain.xml`, servlet 엔진마다 `노드_servlet_엔진/WEBMain.xml` |
 | `webtob5` (`webtob`) | TmaxSoft WebtoB 5 | `-f http.m 경로` 또는 `-sd WEBTOB_HOME` | `config/http.m` |
 | `nginx` | nginx | `-f nginx.conf 경로`, `-f nginx -T 출력 파일` 또는 `-sd` 설정 디렉터리(`/etc/nginx`, nginx 설치 디렉터리) | `nginx.conf`와 `include`한 파일 |
 | `wls12`, `wls14` (`weblogic12`, `weblogic14`) | Oracle WebLogic 12c, 14c | `-sd` 도메인 디렉터리 또는 `-f config.xml` | `config/config.xml`, `config/jdbc/*-jdbc.xml`, `bin/setDomainEnv.sh` |
@@ -59,7 +59,7 @@ WAS와 웹 서버의 설정 파일을 읽어 호스트, JVM 옵션, 포트, 스�
 | `wsp6` (`websphere6`) | IBM WebSphere 6 | `-sd` 서버 디렉터리 | `server.xml`, `serverindex.xml`, `resources.xml` |
 | `ipl6` (`iplanet6`) | iPlanet (Sun Web Server) 6 | `-sd` 인스턴스 디렉터리 | `config/server.xml`, `config/magnus.conf`, obj 파일 |
 | `ipl7` (`iplanet7`) | iPlanet (Sun Web Server) 7 | `-sd` 인스턴스 디렉터리 | `config/server.xml`, obj 파일 |
-| `java_process` | 실행 중인 Java 프로세스 | `-p PID` | 프로세스 정보 |
+| `java_process` | 실행 중인 Java 프로세스 | 없음(모든 Java 프로세스) 또는 `-p PID` | `ps`로 읽은 명령줄: 제품, Java 경로와 버전, 힙, GC 옵션, CLASSPATH, 시스템 속성 |
 | `host` | wcs를 실행한 서버의 사양 | 없음 | 호스트 이름, OS, CPU 모델, 물리 코어, 논리 CPU, 메모리 |
 | `process` | 실행 중인 프로세스의 상태 | `-p PID` | PID, 부모 PID, 계정, 상태, 경과 시간, CPU 사용률, RSS, 명령 |
 
@@ -145,7 +145,7 @@ java -jar wcs.jar -t wls9 -sd /u01/domains/mydomain -p 12345
 | `-sd`, `--serverdirectory` | 서버, 도메인, 프로파일 디렉터리 |
 | `-home`, `--homedirectory` | Tomcat의 `CATALINA_HOME`이 `CATALINA_BASE`(`-sd`)와 다를 때 설치 디렉터리 |
 | `-env`, `--envfile` | httpd의 `${변수}` 값을 정하는 시작 스크립트 파일(`env.sh`, `envvars`). 없으면 자동으로 찾습니다 |
-| `-p`, `--pid` | 이 서버의 프로세스 ID. 결과 끝에 Local process snapshot 표(상태, 경과 시간, CPU 사용률, RSS)를 붙이고, WAS 제품은 JVM 옵션, 메모리, APM 정보도 읽습니다. PID가 없거나 읽을 권한이 없으면 경고하고 설정 분석 결과는 그대로 보여줍니다 |
+| `-p`, `--pid` | 이 서버의 프로세스 ID. 결과 끝에 Local process snapshot 표(상태, 경과 시간, CPU 사용률, RSS)를 붙이고, wls8, wls9, wsp6은 JVM 옵션, 메모리, APM 정보도 읽습니다. PID가 없거나 읽을 권한이 없으면 경고하고 설정 분석 결과는 그대로 보여줍니다 |
 | `--host-info` | 결과 앞에 이 서버의 사양(Local host 표)을 붙입니다 |
 | `-url`, `--url` | nginx: 이 URL이 가는 server, location, 결과. 여러 번 줄 수 있습니다 (`http://host/path`, `https://host:8443/path`, `/path`) |
 | `-diff`, `--diff` | nginx: 변경 후 설정 파일이나 폴더. `-f`, `-sd`의 설정과 비교해 결과가 달라지는 URL을 보여줍니다 |
@@ -206,7 +206,7 @@ WebLogic 9 도메인 하나를 읽은 결과의 일부입니다.
 - 보안 점검 도구가 아닙니다. Check 표는 참고용이고 점검 기준 전체를 다루지 않습니다.
 - 새로 추가한 제품은 실제 서버의 설정 파일로 확인하지 못했습니다. 아래 검증 범위를 참고하세요.
 - 결과는 콘솔 표로 출력하며 JSON 출력은 지원하지 않습니다.
-- 네트워크에 접속하지 않고, 결과를 외부로 보내지 않으며, 설정 파일을 바꾸지 않습니다. 분석하는 PC에서 OS 명령을 실행하는 경우는 세 가지입니다. wls8, wls9, ipl6, ipl7 결과의 Host 표와 `-t host`, `--host-info`의 Local host 표는 wcs를 실행한 PC의 값(`hostname`, `uname`, Linux는 `lscpu`, `getconf`와 `/proc/meminfo`, macOS는 `system_profiler`)이고, `-p`로 준 프로세스는 `ps`로 읽습니다. 다른 서버에서 복사한 설정을 분석하면 이 표들은 그 서버가 아니라 분석한 PC의 값입니다.
+- 네트워크에 접속하지 않고, 결과를 외부로 보내지 않으며, 설정 파일을 바꾸지 않습니다. 분석하는 PC에서 OS 명령을 실행하는 경우는 다음과 같습니다. wls8, wls9, ipl6, ipl7 결과의 Host 표와 `-t host`, `--host-info`의 Local host 표는 wcs를 실행한 PC의 값(`hostname`, `uname`, Linux는 `lscpu`, `getconf`와 `/proc/meminfo`, macOS는 `system_profiler`)이고, `-p`로 준 프로세스와 `-t java_process`의 Java 프로세스는 `ps`로 읽습니다. `-t java_process`는 Java 버전을 알기 위해 그 프로세스의 `java`(절대 경로로 실행된 경우만)를 셸 없이 `-fullversion`으로 실행합니다. 다른 서버에서 복사한 설정을 분석하면 이 표들은 그 서버가 아니라 분석한 PC의 값입니다.
 - 출력에는 호스트 이름, 경로, 데이터소스 URL이 포함됩니다. 공유 전에 내용을 확인해야 합니다.
 
 ### 검증 범위
@@ -215,7 +215,8 @@ WebLogic 9 도메인 하나를 읽은 결과의 일부입니다.
 - nginx는 공식 Docker 이미지(nginx 1.27)와 Ubuntu 24.04 패키지의 기본 설정 파일과 `nginx -T` 출력, 그리고 nginx 1.27의 `nginx -t`를 통과한 테스트 설정으로 확인했습니다. Apache 요약 표는 공식 httpd 2.4 이미지와 Ubuntu 24.04 apache2 패키지의 기본 설정, 그리고 Ubuntu apache2와 mod_jk의 `apache2 -t`를 통과한 테스트 설정(LENA 형식의 `env.sh`를 읽어 실행한 설정 포함)으로 확인했습니다. 시작 스크립트 변수는 Ubuntu 24.04의 `/etc/apache2/envvars`로도 확인했습니다. 운영 중인 서버의 설정 파일로는 확인하지 못했습니다.
 - 실제 설치한 서버의 설정 파일로 확인한 제품: WebLogic 8.1.6(`wls8`), 9.2.3(`wls9`), 10.3.6(`wls9`, `wls12`), WebSphere 8.5.5.31과 9.0.5.29(`wsp85`, 서버 디렉터리는 `wsp6`). 모두 설치 직후의 기본 도메인과 프로파일이라 클러스터, 데이터소스 같은 구성은 거의 없습니다.
 - Apache 2.4, Tomcat 9와 10, JEUS 7과 8, WebtoB 5, WebLogic 12와 14, WebSphere 8.5는 문서와 웹 자료를 바탕으로 작성한 샘플로 검증했으며, 실제 서버 설정 파일로는 검증하지 않았습니다. JEUS 7과 8, WebtoB 5, WebSphere 8.5는 공식 문서 본문과의 대조도 수행하지 못했습니다. 실제 파일의 요소 이름이나 구조가 다르면 값이 `(X) N/A`로 표시되거나 누락될 수 있습니다. 새 파서는 각 요소를 선택 사항으로 처리합니다.
-- jus6, wsp6, ipl6, ipl7은 직접 만든 샘플로도 확인했습니다(한 줄 XML, 작은따옴표, XML 접두어 같은 형식 차이 포함). jus6, ipl6, ipl7은 실제 서버의 설정 파일로는 확인하지 못했습니다. java_process는 확인하지 않았습니다.
+- jus6, wsp6, ipl6, ipl7은 직접 만든 샘플로도 확인했습니다(한 줄 XML, 작은따옴표, XML 접두어 같은 형식 차이 포함). jus6은 실제 설치한 JEUS 5.0과 6.0의 설정 파일로도 확인했고, ipl6, ipl7은 실제 서버의 설정 파일로는 확인하지 못했습니다.
+- java_process는 실제 설치한 서버에서 실행 중인 Tomcat 9, JEUS 5와 6, JBoss 5.1과 EAP 6.2, WebLogic 8.1, WebSphere 9.0 프로세스로 확인했습니다(Java 5 ~ 8, Sun, Zulu(OpenJDK), IBM JDK).
 
 ## 변경 이력
 

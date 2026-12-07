@@ -4,6 +4,36 @@
 
 wcs는 WAS Configuration Scanner입니다. Apache httpd 전용이던 acval에서 확장되어 나왔고, httpd와 Tomcat, JEUS, WebtoB, WebLogic, WebSphere, iPlanet 설정을 분석합니다.
 
+## v0.7.18 (2026-12-07)
+
+JEUS 5, 6(`jus6`)이 실제 설치본에서 오류로 끝나던 문제와 `-t java_process`의 잘못된 동작을 고쳤습니다. 실제 설치한 WebLogic, WebSphere, JEUS, JBoss, Tomcat 15개 버전에서 전수 테스트한 결과입니다.
+
+### Added
+- jus6: Context Group의 HTTP 리스너(Id, Port, Output Buffer Size, Thread Pool)를 WebtoB 리스너와 함께 보여줍니다.
+- java_process: 제품 인식에 JEUS, WebSphere, JBoss 4 ~ 6을 추가했습니다(main 클래스와 `-Djeus.home`, `-Dwas.install.root`, `-Djboss.home.dir` 같은 시스템 속성).
+
+### Fixed
+- jus6: 데이터소스에 `<connection-pool>`이 없으면 NullPointerException으로 끝나던 문제. `Connection Pool : (not set, JEUS defaults)`로 표시합니다.
+- jus6: `WEBMain.xml`을 `노드_servlet_컨테이너`에서 찾던 문제. JEUS처럼 `engine-command`의 servlet 엔진 이름(`노드_servlet_엔진`)에서 찾습니다.
+- jus6: `<property>`로 준 URL, User, Password, serverName, portNumber, databaseName을 읽지 못하던 문제. 비밀번호는 `(set, hidden)`으로 표시합니다.
+- jus6: 노드 디렉터리가 아닌 `-sd`를 주면 스택트레이스를 출력하고 종료 코드 0으로 끝나던 문제. 노드 디렉터리를 안내하고 종료 코드 1로 끝납니다.
+- jus6: 값이 없는 Thread Pool 항목을 `null` 대신 `(not set)`으로 표시하고, `Max Idle Tile` 오타를 고쳤습니다.
+- java_process: `-p`를 무시하고 모든 Java 프로세스(grep과 wcs 자신 포함)를 보여주던 문제. `-p`를 주면 그 프로세스만, Java 프로세스가 아니면 경고하고 종료 코드 1로 끝납니다. wcs 자신은 목록에서 뺍니다.
+- java_process: 명령줄 앞쪽에서 `java`가 들어간 아무 인자(`-Djava.util.logging...`)를 Java 경로로 보여주고, 그 값을 셸(`/bin/sh -c`)로 실행하던 문제. `ps`를 셸 없이 실행하고, 이름이 `java`인 실행 파일을 Java 경로로 고르며, 버전 확인도 그 파일이 절대 경로로 존재할 때만 셸 없이 `-fullversion`으로 실행합니다.
+- java_process: Zulu 같은 OpenJDK에서 Version이 빈칸이던 문제(`openjdk full version` 형식).
+- java_process: `-ms`, `-mx` 형식의 힙 옵션을 읽지 못하던 문제. `-XX:MaxMetaspaceSize`도 읽습니다.
+
+### Changed
+- java_process: Time 행을 Elapsed(경과 시간, `ps`의 etime)로 바꿨습니다. 이전에는 `ps -ef`의 시작 시각이었습니다.
+- README: `-p`로 JVM 옵션, 메모리, APM 정보를 읽는 제품을 wls8, wls9, wsp6으로 바로잡았습니다.
+
+### Tested
+- test_was에 실제 설치한 15개 버전 전수 테스트: WebLogic 8.1.6, 9.2.3, 10.3.6, WebSphere 8.5.5와 9.0.5, JEUS 5.0과 6.0, JBoss 4.2.2, EAP 4.3, 5.1, 6.1, 7.1, EAP 6.1, 6.2, Tomcat 9. 각 서버의 JDK(Sun 1.5, Zulu 6 ~ 8, IBM Java 8)로 컨테이너 안에서 설정 분석, `-p`, `--host-info`, `-t process`, `-t java_process`, `-t host`를 실행
+- jus6: JEUS 5.0과 6.0 설치본에서 종료 코드 0, servlet 엔진, HTTP 리스너(8088), WebtoB 리스너, 데이터소스 URL과 사용자가 실제 설정과 일치
+- java_process: Tomcat 9, JEUS 5와 6, JBoss 5.1, EAP 6.2, WebLogic 8.1, WebSphere 9.0에서 제품, Java 경로, 버전(Sun, Zulu, IBM)이 맞고, `-p`는 그 프로세스만, Java가 아닌 PID는 종료 코드 1
+- 로컬 JVM에서 `tests/audit_parsers.py` 79건(JEUS 설치 구조, 잘못된 노드 디렉터리 추가)과 `tests/verify.py` 35개(java_process: qemu 형식 명령줄, `grep java`와 셸 명령 제외, 셸로 실행하지 않음, 비밀값 가림 추가) 통과
+- 실제 Java 5(Sun JRE 1.5.0_14)에서 `tests/java5/verify.sh` 통과
+
 ## v0.7.17 (2026-12-04)
 
 mod_jk 로드밸런서의 분배, 세션 고정, 장애 전환, 재시도, 복구 규칙을 workers.properties에서 풀어 설명합니다. 여러 줄로 나눠 쓴 `balance_workers`를 마지막 줄만 읽던 문제도 고쳤습니다.
